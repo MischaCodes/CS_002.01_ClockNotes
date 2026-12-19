@@ -17,6 +17,7 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
 - **Bearbeiten**: Doppelklick auf eine Zeile oder Rechtsklick › Bearbeiten …. Der Dialog zeigt den Termin in der
   Eingabeform (mit Datum und Serie) und nimmt dieselbe Form an. Outlook-Termine werden in Outlook geändert.
 - Rechtsklick auf eine Zeile: Bearbeiten, Quittieren oder Löschen.
+- Angezeigt werden die nächsten 8 offenen Termine.
 - **Uhr**: Digital, Digital groß mit Datum, Analog klassisch, Analog schlicht, Analog 3D, Digital 3D.
   Bei der Digitaluhr haben Stunden, Minuten und Sekunden feste Felder, die Anzeige springt nicht.
   Alle Analoguhren (auch Analog 3D) zeigen das Datum in einem Fenster unterhalb der Mitte, z. B. „Sa 19.12.“.
@@ -41,8 +42,6 @@ Ein Symbol im Infobereich der Taskleiste (unten rechts, evtl. hinter dem Pfeil �
 - Ein- und ausblenden in den Einstellungen („Symbol im Infobereich anzeigen“) oder über `ShowTrayIcon` in `settings.json`.
   Ohne Tray-Symbol gibt es kein Ausblenden, das Fenster ist dann immer sichtbar.
 - Ob das Fenster ausgeblendet ist, merkt sich `WindowVisible` für den nächsten Start.
-
-Angezeigt werden die nächsten 8 offenen Termine.
 
 ## Outlook (wahlweise)
 
@@ -89,7 +88,9 @@ Die Datei `settings.json` entsteht beim ersten Start mit diesen Werten.
 
 Ablage unter `%MWG_DATASPACE%\C#_002.02_ClockNotes\` (ohne Variable: `D:\Dataspace\C#_002.02_ClockNotes\`):
 
-- `notes.json`: die Termine (quittierte werden nach 2 Tagen entfernt)
+- `notes.json`: die Termine (quittierte werden nach 2 Tagen entfernt). Serien tragen `Repeat` (`None`, `Daily`,
+  `Weekdays`, `Weekly`, `Monthly`, `Yearly`) und `Anchor` (erster Termin der Serie); `Time` ist immer der nächste Termin.
+- Die Uhr (`ClockStyle`): 0 Digital, 1 Digital groß, 2 Analog klassisch, 3 Analog schlicht, 4 Analog 3D, 5 Digital 3D.
 - `settings.json`: Einstellungen und Position
 - `graph.cache`: verschlüsselte Anmeldung für das neue Outlook (nur wenn genutzt)
 
