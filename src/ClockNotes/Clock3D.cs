@@ -99,6 +99,51 @@ internal sealed class MeshBuilder
         }
     }
 
+    /// <summary>
+    /// Dreht ein Profil (Radius, Höhe) um die Z-Achse. Das Profil läuft von außen nach innen;
+    /// die Normalen werden an den Knickstellen gemittelt, damit gerundete Kanten glatt glänzen.
+    /// </summary>
+    public void Revolve(IReadOnlyList<(double R, double Z)> profile, int segments)
+    {
+        var normals = new (double Nr, double Nz)[profile.Count];
+        for (var i = 0; i < profile.Count; i++)
+        {
+            double nr = 0, nz = 0;
+            foreach (var (a, b) in new[] { (i - 1, i), (i, i + 1) })
+            {
+                if (a < 0 || b >= profile.Count)
+                {
+                    continue;
+                }
+                double dr = profile[b].R - profile[a].R, dz = profile[b].Z - profile[a].Z;
+                var len = Math.Sqrt(dr * dr + dz * dz);
+                nr += dz / len;
+                nz += -dr / len;
+            }
+            var l = Math.Sqrt(nr * nr + nz * nz);
+            normals[i] = l > 0 ? (nr / l, nz / l) : (0, 1);
+        }
+
+        for (var k = 0; k < segments; k++)
+        {
+            double a = 2 * Math.PI * k / segments, b = 2 * Math.PI * (k + 1) / segments;
+            for (var i = 0; i + 1 < profile.Count; i++)
+            {
+                var start = Mesh.Positions.Count;
+                (double R, double Z, double Ang, int Idx)[] corners =
+                    [(profile[i].R, profile[i].Z, a, i), (profile[i + 1].R, profile[i + 1].Z, a, i + 1),
+                     (profile[i + 1].R, profile[i + 1].Z, b, i + 1), (profile[i].R, profile[i].Z, b, i)];
+                foreach (var c in corners)
+                {
+                    Vertex(new Point3D(c.R * Math.Cos(c.Ang), c.R * Math.Sin(c.Ang), c.Z),
+                        new Vector3D(normals[c.Idx].Nr * Math.Cos(c.Ang), normals[c.Idx].Nr * Math.Sin(c.Ang), normals[c.Idx].Nz));
+                }
+                Triangle(start, start + 1, start + 2);
+                Triangle(start, start + 2, start + 3);
+            }
+        }
+    }
+
     public void Box(double x0, double y0, double z0, double x1, double y1, double z1)
     {
         Quad(new(x0, y0, z1), new(x1, y0, z1), new(x1, y1, z1), new(x0, y1, z1), new(0, 0, 1));
@@ -135,10 +180,13 @@ public sealed class AnalogClock3D
         var red = MaterialOf(Color.FromRgb(0xEF, 0x44, 0x44), 60);
 
         var body = new MeshBuilder();
-        body.Wall(1.0, 0, -Depth, 72);
+        // Profil von außen hinten über die gewölbte Blende bis zum Zifferblatt-Rand.
+        body.Revolve(
+        [
+            (1.000, -Depth), (1.000, -0.12), (0.996, -0.05), (0.982, -0.01), (0.955, 0.020),
+            (0.925, 0.032), (0.900, 0.018), (0.885, -0.020), (0.880, -0.07), (0.880, FaceZ),
+        ], 96);
         body.Disc(1.0, -Depth, 72);
-        body.Ring(FaceRadius, 1.0, 0, 72);
-        body.Wall(FaceRadius, 0, FaceZ, 72, inward: true);
         _root.Children.Add(new GeometryModel3D(body.Mesh, steel) { BackMaterial = steel });
 
         var face = new MeshBuilder();
@@ -148,7 +196,7 @@ public sealed class AnalogClock3D
 
         // Schatten der Zeiger auf dem Zifferblatt: gleiche Drehung, aber versetzt und halbtransparent.
         var shadow = new DiffuseMaterial(new SolidColorBrush(Color.FromArgb(0x70, 0, 0, 0)));
-        var shadowOffset = new TranslateTransform3D(0.05, -0.07, 0);
+        var shadowOffset = new TranslateTransform3D(0.045, -0.06, 0);
         _root.Children.Add(Hand(0.50, 0.075, 0.10, FaceZ + 0.003, FaceZ + 0.004, shadow, _hour, shadowOffset));
         _root.Children.Add(Hand(0.78, 0.052, 0.12, FaceZ + 0.003, FaceZ + 0.004, shadow, _minute, shadowOffset));
         _secondShadow = Hand(0.84, 0.022, 0.20, FaceZ + 0.003, FaceZ + 0.004, shadow, _second, shadowOffset);
@@ -165,20 +213,10 @@ public sealed class AnalogClock3D
         hub.Disc(0.07, 0.035, 24);
         _root.Children.Add(new GeometryModel3D(hub.Mesh, red) { BackMaterial = red });
 
-        // Gehäuse leicht nach hinten und zur Seite gekippt, damit die Tiefe sichtbar wird.
-        _root.Transform = new Transform3DGroup
-        {
-            Children =
-            [
-                new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), 30)),
-                new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(1, 0, 0), -32)),
-            ],
-        };
-
         var lights = new Model3DGroup();
-        lights.Children.Add(new AmbientLight(Color.FromRgb(0x62, 0x62, 0x68)));
-        lights.Children.Add(new DirectionalLight(Color.FromRgb(0xFF, 0xFA, 0xF0), new Vector3D(0.45, -0.55, -1)));
-        lights.Children.Add(new DirectionalLight(Color.FromRgb(0x30, 0x40, 0x60), new Vector3D(-0.6, 0.4, -0.4)));
+        lights.Children.Add(new AmbientLight(Color.FromRgb(0x5A, 0x5A, 0x60)));
+        lights.Children.Add(new DirectionalLight(Color.FromRgb(0xFF, 0xFA, 0xF0), new Vector3D(0.55, -0.65, -0.8)));
+        lights.Children.Add(new DirectionalLight(Color.FromRgb(0x30, 0x40, 0x60), new Vector3D(-0.7, 0.5, -0.3)));
 
         var scene = new Model3DGroup();
         scene.Children.Add(_root);
@@ -187,7 +225,7 @@ public sealed class AnalogClock3D
         View = new Viewport3D
         {
             Width = size, Height = size, IsHitTestVisible = false, ClipToBounds = false,
-            Camera = new PerspectiveCamera(new Point3D(0, 0, 3.7), new Vector3D(0, 0, -1), new Vector3D(0, 1, 0), 36),
+            Camera = new PerspectiveCamera(new Point3D(0, 0, 3.1), new Vector3D(0, 0, -1), new Vector3D(0, 1, 0), 38),
             Effect = new System.Windows.Media.Effects.DropShadowEffect
             {
                 BlurRadius = 16, ShadowDepth = 9, Direction = 300, Opacity = 0.65, Color = Colors.Black,
@@ -295,11 +333,13 @@ public sealed class AnalogClock3D
 /// </summary>
 public sealed class DigitalSlab3D
 {
-    private const int Layers = 18;
-    private const double Raise = 0.075; // Höhe der Ziffern über der Platte
+    private const int Layers = 14;
+    private const double Raise = 0.11;  // Höhe der Ziffern über der Platte
+    private const double Recess = 0.16; // Tiefe der Platte hinter dem Rahmen
     private const int Scale = 3;        // Bildpunkte pro DIP für scharfe Ziffern
 
     private readonly ImageBrush _brush = new() { Stretch = Stretch.Fill };
+    private readonly ImageBrush _shadowBrush = new() { Stretch = Stretch.Fill, Opacity = 0.5 };
     private readonly double _rowWidth, _rowHeight;
 
     public Viewport3D View { get; }
@@ -309,14 +349,14 @@ public sealed class DigitalSlab3D
         _rowWidth = rowWidth;
         _rowHeight = rowHeight;
 
-        // Das Sichtfeld der WPF-Kamera gilt horizontal.
-        const double distance = 4.4, fov = 34;
-        var viewportWidth = rowWidth * 1.75 + 30;
-        var viewportHeight = rowHeight * 2.5 + 14;
+        // Das Sichtfeld der WPF-Kamera gilt horizontal. Frontale Ansicht ohne Kippung: die Tiefe
+        // entsteht durch den vertieften Rahmen, die erhabenen Ziffern, Licht und Schatten.
+        const double distance = 3.4, fov = 40;
+        var viewportWidth = rowWidth * 1.4 + 24;
+        var viewportHeight = rowHeight * 1.95 + 12;
         var unit = viewportWidth / (2 * distance * Math.Tan(fov / 2 * Math.PI / 180)); // DIP pro Einheit
-        double w = rowWidth / unit, h = rowHeight / unit, d = 0.5, frame = 0.09;
-        // Die Platte ist größer als die Ziffernreihe, damit die erhabenen Ziffern ganz darauf stehen.
-        double pw = w * 1.14, ph = h * 1.45;
+        double w = rowWidth / unit, h = rowHeight / unit, d = 0.5, frame = 0.10;
+        double pw = w * 1.16, ph = h * 1.45; // Platte größer als die Ziffern
 
         var frameMaterial = new MaterialGroup();
         frameMaterial.Children.Add(new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(0x9A, 0xA4, 0xB2))));
@@ -325,45 +365,47 @@ public sealed class DigitalSlab3D
         panelMaterial.Children.Add(new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(0x14, 0x1B, 0x26))));
         panelMaterial.Children.Add(new SpecularMaterial(new SolidColorBrush(Color.FromRgb(0x50, 0x50, 0x50)), 25));
 
-        var panelZ = d / 2 + 0.001;
+        var front = d / 2;
+        var panelZ = front - Recess;
         var body = new MeshBuilder();
-        body.Box(-pw / 2 - frame, -ph / 2 - frame, -d / 2, pw / 2 + frame, ph / 2 + frame, d / 2);
+        // Rückwand unter der Platte und vier Rahmenleisten, die vor der Platte stehen.
+        body.Box(-pw / 2 - frame, -ph / 2 - frame, -d / 2, pw / 2 + frame, ph / 2 + frame, panelZ);
+        body.Box(-pw / 2 - frame, ph / 2, panelZ, pw / 2 + frame, ph / 2 + frame, front);
+        body.Box(-pw / 2 - frame, -ph / 2 - frame, panelZ, pw / 2 + frame, -ph / 2, front);
+        body.Box(-pw / 2 - frame, -ph / 2, panelZ, -pw / 2, ph / 2, front);
+        body.Box(pw / 2, -ph / 2, panelZ, pw / 2 + frame, ph / 2, front);
         var panel = new MeshBuilder();
-        panel.Quad(new(-pw / 2, -ph / 2, panelZ), new(pw / 2, -ph / 2, panelZ),
-            new(pw / 2, ph / 2, panelZ), new(-pw / 2, ph / 2, panelZ), new Vector3D(0, 0, 1));
+        panel.Quad(new(-pw / 2, -ph / 2, panelZ + 0.001), new(pw / 2, -ph / 2, panelZ + 0.001),
+            new(pw / 2, ph / 2, panelZ + 0.001), new(-pw / 2, ph / 2, panelZ + 0.001), new Vector3D(0, 0, 1));
 
-        var model = new Model3DGroup
-        {
-            Transform = new Transform3DGroup
-            {
-                Children =
-                [
-                    new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), -22)),
-                    new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(1, 0, 0), -14)),
-                ],
-            },
-        };
+        var model = new Model3DGroup();
         model.Children.Add(new GeometryModel3D(body.Mesh, frameMaterial) { BackMaterial = frameMaterial });
         model.Children.Add(new GeometryModel3D(panel.Mesh, panelMaterial));
+
+        // Schatten der Ziffern auf der Platte: schwarze, versetzte Kopie.
+        var shadow = new MeshBuilder();
+        double sx = 0.022, sy = -0.030, sz = panelZ + 0.003;
+        shadow.Quad(new(-w / 2 + sx, -h / 2 + sy, sz), new(w / 2 + sx, -h / 2 + sy, sz),
+            new(w / 2 + sx, h / 2 + sy, sz), new(-w / 2 + sx, h / 2 + sy, sz), new Vector3D(0, 0, 1), uv: true);
+        model.Children.Add(new GeometryModel3D(shadow.Mesh, new DiffuseMaterial(_shadowBrush) { Color = Colors.Black }));
 
         // Von hinten nach vorn, damit die Überblendung der transparenten Ränder stimmt.
         for (var k = 1; k <= Layers; k++)
         {
-            var z = panelZ + Raise * k / Layers;
+            var z = panelZ + 0.006 + Raise * k / Layers;
             var layer = new MeshBuilder();
             layer.Quad(new(-w / 2, -h / 2, z), new(w / 2, -h / 2, z), new(w / 2, h / 2, z), new(-w / 2, h / 2, z),
                 new Vector3D(0, 0, 1), uv: true);
-            var front = k == Layers;
             var tone = (byte)(0x50 + 0x28 * k / Layers);
-            var material = front
+            var material = k == Layers
                 ? new DiffuseMaterial(_brush)
                 : new DiffuseMaterial(_brush) { Color = Color.FromRgb(tone, (byte)(tone + 8), (byte)(tone + 24)) };
             model.Children.Add(new GeometryModel3D(layer.Mesh, material));
         }
 
         var lights = new Model3DGroup();
-        lights.Children.Add(new AmbientLight(Color.FromRgb(0x9A, 0x9A, 0x9E)));
-        lights.Children.Add(new DirectionalLight(Color.FromRgb(0xE8, 0xE4, 0xDC), new Vector3D(0.35, -0.5, -1)));
+        lights.Children.Add(new AmbientLight(Color.FromRgb(0x92, 0x92, 0x96)));
+        lights.Children.Add(new DirectionalLight(Color.FromRgb(0xE8, 0xE4, 0xDC), new Vector3D(0.5, -0.6, -0.8)));
 
         var scene = new Model3DGroup();
         scene.Children.Add(model);
@@ -398,5 +440,6 @@ public sealed class DigitalSlab3D
         holder.Child = null;
         bitmap.Freeze();
         _brush.ImageSource = bitmap;
+        _shadowBrush.ImageSource = bitmap;
     }
 }

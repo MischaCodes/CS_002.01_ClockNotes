@@ -19,9 +19,10 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
 - Rechtsklick auf eine Zeile: Bearbeiten, Quittieren oder Löschen.
 - **Uhr**: Digital, Digital groß mit Datum, Analog klassisch, Analog schlicht, Analog 3D, Digital 3D.
   Bei der Digitaluhr haben Stunden, Minuten und Sekunden feste Felder, die Anzeige springt nicht.
-  Die 3D-Uhren sind echte WPF-3D-Modelle mit Tiefe: die Analog-3D-Uhr hat ein dickes Metallgehäuse,
-  ein vertieftes Zifferblatt und Zeiger in gestaffelter Höhe mit Schatten. Die Digital-3D-Uhr zeigt erhabene
-  Ziffern auf einer gekippten Platte mit Metallrahmen.
+  Die 3D-Uhren sind echte WPF-3D-Modelle, bewusst ohne Schräglage (frontal). Die Tiefe kommt aus Form, Licht
+  und Schatten: Analog 3D hat ein gewölbtes Metallgehäuse mit vertieftem Zifferblatt und Zeiger in gestaffelter
+  Höhe mit Schatten. Digital 3D zeigt erhabene Ziffern mit Schatten auf einer Platte, die vertieft im
+  Metallrahmen liegt.
 - **Immer sichtbar**: an = liegt über allen Fenstern, aus = normales Fenster. Bei einem Alarm kommt es
   trotzdem kurz nach vorn.
 - **Position rechts oben**: setzt die Position zurück. Sonst ist das Fenster per Ziehen frei verschiebbar.
