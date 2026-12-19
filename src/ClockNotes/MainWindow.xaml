@@ -15,6 +15,9 @@
                     <MenuItem x:Name="Style1" Header="Digital groß mit Datum" Tag="1" Click="Style_Click"/>
                     <MenuItem x:Name="Style2" Header="Analog klassisch" Tag="2" Click="Style_Click"/>
                     <MenuItem x:Name="Style3" Header="Analog schlicht" Tag="3" Click="Style_Click"/>
+                    <Separator/>
+                    <MenuItem x:Name="Style4" Header="Analog 3D" Tag="4" Click="Style_Click"/>
+                    <MenuItem x:Name="Style5" Header="Digital 3D" Tag="5" Click="Style_Click"/>
                 </MenuItem>
                 <MenuItem x:Name="TopmostItem" Header="Immer sichtbar" IsCheckable="True" Click="Topmost_Click"/>
                 <MenuItem Header="Position rechts oben" Click="ResetPosition_Click"/>
@@ -27,7 +30,7 @@
             </ContextMenu>
         </Border.ContextMenu>
         <StackPanel>
-            <Grid HorizontalAlignment="Center">
+            <Grid x:Name="ClockGrid" HorizontalAlignment="Center">
                 <StackPanel x:Name="DigitalPanel" HorizontalAlignment="Center">
                     <StackPanel x:Name="TimeRow" Orientation="Horizontal" HorizontalAlignment="Center"
                                 Effect="{StaticResource TextShadow}"/>
@@ -43,6 +46,7 @@
                                 ToolTip="{Binding Hint}" MouseLeftButtonDown="Note_MouseLeftButtonDown">
                             <Border.ContextMenu>
                                 <ContextMenu>
+                                    <MenuItem x:Name="EditItem" Header="Bearbeiten …" Click="NoteEdit_Click"/>
                                     <MenuItem Header="Quittieren" Click="NoteAck_Click"/>
                                     <MenuItem Header="Löschen" Click="NoteDelete_Click"/>
                                 </ContextMenu>

@@ -1,8 +1,20 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Windows.Media;
 
 namespace ClockNotes;
+
+/// <summary>Wiederholung eines Termins.</summary>
+public enum Recurrence
+{
+    None,
+    Daily,
+    Weekdays,
+    Weekly,
+    Monthly,
+    Yearly,
+}
 
 /// <summary>Eine Termin-Notiz (Einzeiler mit Zeitpunkt).</summary>
 public class Note
@@ -16,6 +28,53 @@ public class Note
 
     /// <summary>Stammt aus Outlook (Id = EntryId + Startzeit).</summary>
     public bool FromOutlook { get; set; }
+
+    /// <summary>Wiederholung. Bei einer Serie ist <see cref="Time"/> immer der nächste Termin.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public Recurrence Repeat { get; set; }
+
+    /// <summary>Erster Termin der Serie; daraus werden Wochentag und Monatstag berechnet.</summary>
+    public DateTime? Anchor { get; set; }
+
+    /// <summary>Der nächste Termin der Serie nach <paramref name="after"/> (und nach dem aktuellen Termin).</summary>
+    public DateTime NextOccurrence(DateTime after)
+    {
+        if (Time > after)
+        {
+            after = Time;
+        }
+        var a = Anchor ?? Time;
+        var candidate = Time;
+        for (var k = 1; k < 100_000; k++)
+        {
+            candidate = Repeat switch
+            {
+                Recurrence.Daily => a.AddDays(k),
+                Recurrence.Weekly => a.AddDays(7 * k),
+                Recurrence.Monthly => a.AddMonths(k),
+                Recurrence.Yearly => a.AddYears(k),
+                Recurrence.Weekdays => a.Date.AddDays(k).Add(a.TimeOfDay),
+                _ => DateTime.MaxValue,
+            };
+            var workday = candidate.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
+            if (candidate > after && (Repeat != Recurrence.Weekdays || workday))
+            {
+                return candidate;
+            }
+        }
+        return candidate;
+    }
+
+    /// <summary>Kurzbezeichnung für Anzeige und Hinweis.</summary>
+    public string RepeatText => Repeat switch
+    {
+        Recurrence.Daily => "täglich",
+        Recurrence.Weekdays => "werktags",
+        Recurrence.Weekly => "wöchentlich",
+        Recurrence.Monthly => "monatlich",
+        Recurrence.Yearly => "jährlich",
+        _ => "",
+    };
 }
 
 /// <summary>Einstellungen; liegen als settings.json im Datenordner.</summary>
@@ -94,9 +153,11 @@ public sealed class NoteView : INotifyPropertyChanged
         }
     }
 
-    public string Text => Note.Text;
+    public string Text => Note.Repeat == Recurrence.None ? Note.Text : "↻ " + Note.Text;
 
-    public string Hint => Note.FromOutlook ? "Outlook – Klick quittiert" : "Klick quittiert";
+    public string Hint => Note.FromOutlook ? "Outlook – Klick quittiert"
+        : Note.Repeat == Recurrence.None ? "Klick quittiert"
+        : $"Serie ({Note.RepeatText}) – Klick quittiert, danach folgt der nächste Termin. Löschen entfernt die ganze Serie.";
 
     public bool IsAlarm
     {
@@ -134,11 +195,38 @@ public sealed class NoteView : INotifyPropertyChanged
     private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-/// <summary>Liest eine Eingabe der Form „[TT.MM.[JJJJ]] HH:mm Text“.</summary>
+/// <summary>
+/// Liest eine Eingabe der Form „[Serie] [TT.MM.[JJJJ]] HH:mm Text“.
+/// Serie: täglich, werktags, wöchentlich, monatlich, jährlich oder ein Wochentag im Plural
+/// (montags … sonntags, wöchentlich am jeweiligen Tag).
+/// </summary>
 public static partial class NoteParser
 {
-    [GeneratedRegex(@"^\s*(?:(\d{1,2})\.(\d{1,2})\.(?:(\d{2,4}))?\s+)?(\d{1,2}):(\d{2})\s+(.+?)\s*$")]
+    [GeneratedRegex(@"^\s*(?:(täglich|werktags|wöchentlich|monatlich|jährlich|montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonntags)\s+)?(?:(\d{1,2})\.(\d{1,2})\.(?:(\d{2,4}))?\s+)?(\d{1,2}):(\d{2})\s+(.+?)\s*$",
+        RegexOptions.IgnoreCase)]
     private static partial Regex Pattern();
+
+    private static readonly Dictionary<string, DayOfWeek> Days = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["montags"] = DayOfWeek.Monday, ["dienstags"] = DayOfWeek.Tuesday, ["mittwochs"] = DayOfWeek.Wednesday,
+        ["donnerstags"] = DayOfWeek.Thursday, ["freitags"] = DayOfWeek.Friday,
+        ["samstags"] = DayOfWeek.Saturday, ["sonntags"] = DayOfWeek.Sunday,
+    };
+
+    /// <summary>Formatiert eine Notiz in der Eingabeform, damit sie sich unverändert bearbeiten lässt.</summary>
+    public static string Format(Note note)
+    {
+        var word = note.Repeat switch
+        {
+            Recurrence.Daily => "täglich ",
+            Recurrence.Weekdays => "werktags ",
+            Recurrence.Weekly => "wöchentlich ",
+            Recurrence.Monthly => "monatlich ",
+            Recurrence.Yearly => "jährlich ",
+            _ => "",
+        };
+        return $"{word}{note.Time:dd.MM.yyyy HH:mm} {note.Text}";
+    }
 
     public static Note? Parse(string input, DateTime now)
     {
@@ -149,22 +237,29 @@ public static partial class NoteParser
         }
         try
         {
-            var hour = int.Parse(m.Groups[4].Value);
-            var minute = int.Parse(m.Groups[5].Value);
+            var hour = int.Parse(m.Groups[5].Value);
+            var minute = int.Parse(m.Groups[6].Value);
+            if (hour > 23 || minute > 59)
+            {
+                return null;
+            }
+            var word = m.Groups[1].Success ? m.Groups[1].Value.ToLowerInvariant() : "";
+            var hasDate = m.Groups[2].Success;
+
             DateTime time;
-            if (m.Groups[1].Success)
+            if (hasDate)
             {
                 var year = now.Year;
-                if (m.Groups[3].Success)
+                if (m.Groups[4].Success)
                 {
-                    year = int.Parse(m.Groups[3].Value);
+                    year = int.Parse(m.Groups[4].Value);
                     if (year < 100)
                     {
                         year += 2000;
                     }
                 }
-                time = new DateTime(year, int.Parse(m.Groups[2].Value), int.Parse(m.Groups[1].Value), hour, minute, 0);
-                if (!m.Groups[3].Success && time < now.Date)
+                time = new DateTime(year, int.Parse(m.Groups[3].Value), int.Parse(m.Groups[2].Value), hour, minute, 0);
+                if (!m.Groups[4].Success && time < now.Date)
                 {
                     time = time.AddYears(1);
                 }
@@ -177,7 +272,40 @@ public static partial class NoteParser
                     time = time.AddDays(1);
                 }
             }
-            return new Note { Time = time, Text = m.Groups[6].Value };
+
+            var repeat = word switch
+            {
+                "täglich" => Recurrence.Daily,
+                "werktags" => Recurrence.Weekdays,
+                "wöchentlich" or "montags" or "dienstags" or "mittwochs" or "donnerstags"
+                    or "freitags" or "samstags" or "sonntags" => Recurrence.Weekly,
+                "monatlich" => Recurrence.Monthly,
+                "jährlich" => Recurrence.Yearly,
+                _ => Recurrence.None,
+            };
+
+            if (!hasDate && Days.TryGetValue(word, out var day))
+            {
+                // Nächster passender Wochentag, heute nur wenn die Zeit noch aussteht.
+                time = now.Date.AddHours(hour).AddMinutes(minute);
+                while (time.DayOfWeek != day || time <= now)
+                {
+                    time = time.AddDays(1);
+                }
+            }
+            else if (repeat == Recurrence.Weekdays)
+            {
+                while (time.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+                {
+                    time = time.AddDays(1);
+                }
+            }
+
+            return new Note
+            {
+                Time = time, Text = m.Groups[7].Value, Repeat = repeat,
+                Anchor = repeat == Recurrence.None ? null : time,
+            };
         }
         catch (ArgumentOutOfRangeException)
         {

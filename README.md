@@ -8,10 +8,20 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
 - Rechtsklick auf das Fenster öffnet das Menü.
 - **Termin hinzufügen …**: Eingabe `HH:mm Text` (liegt die Zeit schon hinter uns, gilt morgen)
   oder `TT.MM. HH:mm Text` bzw. `TT.MM.JJJJ HH:mm Text`. Beispiel: `14:30 Zahnarzt anrufen`.
+- **Serien**: ein Wort davor macht den Termin zur Serie: `täglich`, `werktags`, `wöchentlich`, `monatlich`,
+  `jährlich` oder ein Wochentag (`montags` … `sonntags`). Beispiele: `werktags 08:30 Standup`,
+  `montags 09:00 Teamrunde`, `monatlich 01.01.2027 09:00 Miete`. Das Datum legt Beginn, Wochentag und
+  Monatstag fest. Serien tragen ein ↻ vor dem Text. Quittieren springt zum nächsten Termin der Serie.
+  Löschen entfernt die ganze Serie. Ein Monatstag wie der 31. bleibt am Monatsende (28., 30. …).
 - **Quittieren**: Klick auf die blinkende Zeile (oder Rechtsklick › Quittieren). Danach verschwindet der Termin.
-- Rechtsklick auf eine Zeile: Quittieren oder Löschen.
-- **Uhr**: Digital, Digital groß mit Datum, Analog klassisch, Analog schlicht. Bei der Digitaluhr haben
-  Stunden, Minuten und Sekunden feste Felder, die Anzeige springt nicht.
+- **Bearbeiten**: Doppelklick auf eine Zeile oder Rechtsklick › Bearbeiten …. Der Dialog zeigt den Termin in der
+  Eingabeform (mit Datum und Serie) und nimmt dieselbe Form an. Outlook-Termine werden in Outlook geändert.
+- Rechtsklick auf eine Zeile: Bearbeiten, Quittieren oder Löschen.
+- **Uhr**: Digital, Digital groß mit Datum, Analog klassisch, Analog schlicht, Analog 3D, Digital 3D.
+  Bei der Digitaluhr haben Stunden, Minuten und Sekunden feste Felder, die Anzeige springt nicht.
+  Die 3D-Uhren sind echte WPF-3D-Modelle mit Tiefe: die Analog-3D-Uhr hat ein dickes Metallgehäuse,
+  ein vertieftes Zifferblatt und Zeiger in gestaffelter Höhe mit Schatten. Die Digital-3D-Uhr zeigt erhabene
+  Ziffern auf einer gekippten Platte mit Metallrahmen.
 - **Immer sichtbar**: an = liegt über allen Fenstern, aus = normales Fenster. Bei einem Alarm kommt es
   trotzdem kurz nach vorn.
 - **Position rechts oben**: setzt die Position zurück. Sonst ist das Fenster per Ziehen frei verschiebbar.
@@ -89,6 +99,14 @@ dotnet publish src/ClockNotes -c Release -o publish
 publish\ClockNotes.exe
 ```
 
+## Tests
+
+```
+dotnet test tests/ClockNotes.Tests
+```
+
+Geprüft werden das Einlesen der Eingabe, die Serienberechnung und das Zurückformatieren beim Bearbeiten.
+
 ## Offen
 
-Terminserien, Tests.
+Serien für Outlook-Termine kommen aus Outlook selbst, eigene Ausnahmen einer Serie gibt es nicht.

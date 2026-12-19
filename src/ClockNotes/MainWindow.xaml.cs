@@ -4,6 +4,7 @@ using System.Media;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Media3D;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -112,15 +113,53 @@ public partial class MainWindow : Window
 
     // ---------- Uhr ----------
 
-    private bool IsAnalog => _settings.ClockStyle >= 2;
+    // Stile: 0 Digital, 1 Digital groß, 2 Analog klassisch, 3 Analog schlicht, 4 Analog 3D, 5 Digital 3D
+    private bool IsAnalog => _settings.ClockStyle is 2 or 3;
+    private bool IsAnalog3D => _settings.ClockStyle == 4;
+    private bool IsDigital3D => _settings.ClockStyle == 5;
+
+    private Viewport3D? _view3D;
+    private AnalogClock3D? _analog3D;
+    private DigitalSlab3D? _slab;
+    private string _slabKey = "";
 
     private void BuildClock()
     {
-        DigitalPanel.Visibility = IsAnalog ? Visibility.Collapsed : Visibility.Visible;
+        // Reste einer früheren 3D-Uhr entfernen, die Ziffernreihe wieder an ihren Platz setzen.
+        _slab = null;
+        _slabKey = "";
+        if (_view3D != null)
+        {
+            (_view3D.Parent as Panel)?.Children.Remove(_view3D);
+            _view3D = null;
+        }
+        _analog3D = null;
+        if (!DigitalPanel.Children.Contains(TimeRow))
+        {
+            DigitalPanel.Children.Insert(0, TimeRow);
+        }
+
+        DigitalPanel.Visibility = IsAnalog || IsAnalog3D ? Visibility.Collapsed : Visibility.Visible;
         AnalogCanvas.Visibility = IsAnalog ? Visibility.Visible : Visibility.Collapsed;
+        if (IsAnalog3D)
+        {
+            _analog3D = new AnalogClock3D(190);
+            _view3D = _analog3D.View;
+            ClockGrid.Children.Add(_view3D);
+            return;
+        }
         if (!IsAnalog)
         {
-            BuildDigits(_settings.ClockStyle == 1 ? 54 : 40);
+            BuildDigits(_settings.ClockStyle == 1 ? 54 : IsDigital3D ? 36 : 40);
+            if (IsDigital3D)
+            {
+                TimeRow.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                var size = TimeRow.DesiredSize;
+                _slab = new DigitalSlab3D(size.Width, size.Height);
+                _view3D = _slab.View;
+                DigitalPanel.Children.Remove(TimeRow); // wird nur noch als Bild gerendert
+                DigitalPanel.Children.Insert(0, _view3D);
+            }
             return;
         }
 
@@ -234,6 +273,11 @@ public partial class MainWindow : Window
     private void UpdateClock(DateTime now)
     {
         var culture = CultureInfo.CurrentCulture;
+        if (IsAnalog3D)
+        {
+            _analog3D?.Update(now, _settings.ShowSeconds);
+            return;
+        }
         if (IsAnalog)
         {
             Rotate(_hourHand, now.Hour % 12 * 30 + now.Minute * 0.5);
@@ -252,6 +296,15 @@ public partial class MainWindow : Window
         }
         var seconds = _settings.ShowSeconds ? Visibility.Visible : Visibility.Collapsed;
         _digits[4].Visibility = _digits[5].Visibility = _colons[1].Visibility = seconds;
+        if (_slab != null)
+        {
+            var key = hhmmss + (_settings.ShowSeconds ? "s" : "");
+            if (key != _slabKey)
+            {
+                _slabKey = key;
+                _slab.Update(TimeRow);
+            }
+        }
         DateText.Text = _settings.ClockStyle == 1
             ? now.ToString("dddd, d. MMMM yyyy", culture)
             : now.ToString("ddd dd.MM.", culture);
@@ -309,13 +362,29 @@ public partial class MainWindow : Window
 
     private void Acknowledge(NoteView view)
     {
-        view.Note.Done = true;
+        var note = view.Note;
+        if (note.Repeat == Recurrence.None)
+        {
+            note.Done = true;
+        }
+        else
+        {
+            // Serie: weiter zum nächsten Termin, die Zeile wird neu aufgebaut und blinkt nicht mehr.
+            note.Time = note.NextOccurrence(DateTime.Now);
+            _viewById.Remove(note.Id);
+        }
         Save();
         Refresh();
     }
 
     private void Note_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: NoteView { IsAlarm: false } editable })
+        {
+            EditNote(editable);
+            e.Handled = true;
+            return;
+        }
         if (sender is FrameworkElement { DataContext: NoteView { IsAlarm: true } view })
         {
             Acknowledge(view);
@@ -325,6 +394,43 @@ public partial class MainWindow : Window
 
     private static NoteView? NoteOf(object sender) =>
         sender is MenuItem { Parent: ContextMenu { PlacementTarget: FrameworkElement { DataContext: NoteView v } } } ? v : null;
+
+    private void NoteEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (NoteOf(sender) is { } v)
+        {
+            EditNote(v);
+        }
+    }
+
+    private void EditNote(NoteView view)
+    {
+        var note = view.Note;
+        if (note.FromOutlook)
+        {
+            MessageBox.Show("Outlook-Termine werden in Outlook geändert und beim Abgleich übernommen.", "ClockNotes");
+            return;
+        }
+        var input = InputDialog.Ask("Termin bearbeiten",
+            "Eingabe wie beim Anlegen: „[Serie] [TT.MM.JJJJ] HH:mm Text“.", NoteParser.Format(note));
+        if (input is null)
+        {
+            return;
+        }
+        if (NoteParser.Parse(input, DateTime.Now) is not { } edited)
+        {
+            MessageBox.Show("Bitte „[Serie] [TT.MM.JJJJ] HH:mm Text“ eingeben.", "Termin bearbeiten");
+            return;
+        }
+        note.Time = edited.Time;
+        note.Text = edited.Text;
+        note.Repeat = edited.Repeat;
+        note.Anchor = edited.Anchor;
+        note.Done = false;
+        _viewById.Remove(note.Id); // Zeile neu aufbauen: Alarmzustand und Anzeige zurücksetzen
+        Save();
+        Refresh();
+    }
 
     private void NoteAck_Click(object sender, RoutedEventArgs e)
     {
@@ -380,14 +486,14 @@ public partial class MainWindow : Window
     private void AddNote_Click(object sender, RoutedEventArgs e)
     {
         var input = InputDialog.Ask("Termin hinzufügen",
-            "Eingabe: „HH:mm Text“, für ein anderes Datum „TT.MM. HH:mm Text“.\nBeispiel: 14:30 Zahnarzt anrufen");
+            "Eingabe: „HH:mm Text“, für ein anderes Datum „TT.MM. HH:mm Text“.\nSerien: täglich, werktags, wöchentlich, monatlich, jährlich\noder montags … sonntags davor, z. B. „werktags 08:30 Standup“.");
         if (input is null)
         {
             return;
         }
         if (NoteParser.Parse(input, DateTime.Now) is not { } note)
         {
-            MessageBox.Show("Bitte „HH:mm Text“ oder „TT.MM. HH:mm Text“ eingeben.", "Termin hinzufügen");
+            MessageBox.Show("Bitte „[Serie] [TT.MM.] HH:mm Text“ eingeben, z. B. „14:30 Zahnarzt“ oder „montags 09:00 Teamrunde“.", "Termin hinzufügen");
             return;
         }
         _notes.Add(note);
@@ -403,6 +509,8 @@ public partial class MainWindow : Window
         Style1.IsChecked = _settings.ClockStyle == 1;
         Style2.IsChecked = _settings.ClockStyle == 2;
         Style3.IsChecked = _settings.ClockStyle == 3;
+        Style4.IsChecked = _settings.ClockStyle == 4;
+        Style5.IsChecked = _settings.ClockStyle == 5;
         TopmostItem.IsChecked = _settings.AlwaysOnTop;
         HideItem.IsEnabled = _tray != null;
         SyncItem.Visibility = _settings.OutlookEnabled ? Visibility.Visible : Visibility.Collapsed;
