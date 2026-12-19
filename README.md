@@ -13,7 +13,7 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
   `montags 09:00 Teamrunde`, `monatlich 01.01.2027 09:00 Miete`. Das Datum legt Beginn, Wochentag und
   Monatstag fest. Serien tragen ein ↻ vor dem Text. Quittieren springt zum nächsten Termin der Serie.
   Löschen entfernt die ganze Serie. Ein Monatstag wie der 31. bleibt am Monatsende (28., 30. …).
-- **Quittieren**: Klick auf die blinkende Zeile (oder Rechtsklick › Quittieren). Danach verschwindet der Termin.
+- **Quittieren**: Klick auf den Text der blinkenden Zeile, nicht auf Uhrzeit oder Zeilenrand (oder Rechtsklick › Quittieren). Danach verschwindet der Termin.
 - **Bearbeiten**: Doppelklick auf eine Zeile oder Rechtsklick › Bearbeiten …. Der Dialog zeigt den Termin in der
   Eingabeform (mit Datum und Serie) und nimmt dieselbe Form an. Outlook-Termine werden in Outlook geändert.
 - Rechtsklick auf eine Zeile: Bearbeiten, Quittieren oder Löschen.

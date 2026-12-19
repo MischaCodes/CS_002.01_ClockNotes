@@ -405,7 +405,9 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
-        if (sender is FrameworkElement { DataContext: NoteView { IsAlarm: true } view })
+        // Quittiert wird nur durch Klick auf den Text selbst, nicht auf Uhrzeit, Rand oder leere Zeilenfläche.
+        if (e.OriginalSource is FrameworkElement { Tag: "ack" }
+            && sender is FrameworkElement { DataContext: NoteView { IsAlarm: true } view })
         {
             Acknowledge(view);
             e.Handled = true; // kein Fensterverschieben beim Quittieren

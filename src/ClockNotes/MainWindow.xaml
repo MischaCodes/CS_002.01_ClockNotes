@@ -58,8 +58,8 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource Muted}" FontWeight="SemiBold"
                                            Margin="0,0,8,0" Effect="{StaticResource TextShadow}"/>
-                                <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{StaticResource Fg}"
-                                           TextTrimming="CharacterEllipsis" Effect="{StaticResource TextShadow}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{StaticResource Fg}" Tag="ack"
+                                           HorizontalAlignment="Left" Background="Transparent" TextTrimming="CharacterEllipsis" Effect="{StaticResource TextShadow}"/>
                             </Grid>
                         </Border>
                     </DataTemplate>
