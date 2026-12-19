@@ -122,7 +122,7 @@ public class Settings
     public int OutlookDays { get; set; } = 2;
 
     /// <summary>Wie viele Minuten vor dem Termin die Warnung (Blinken, Ton) beginnt. 0 = genau zur Terminzeit.</summary>
-    public int AlarmLeadMinutes { get; set; }
+    public int AlarmLeadMinutes { get; set; } = 2;
 }
 
 /// <summary>Anzeige-Hülle um eine Notiz mit Alarm- und Blinkzustand.</summary>

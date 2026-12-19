@@ -31,7 +31,7 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
 - **Einstellungen …**: Warnzeit, Ton, Sekunden, Tray-Symbol, Autostart und die Outlook-Anbindung.
 - **Warnzeit**: In den Einstellungen legen Sie fest, wie viele Minuten vor dem Termin die Warnung beginnt (Blinken, Ton,
   Sprechblase). `0` heißt genau zur Terminzeit, `10` zehn Minuten vorher. Die Zeit gilt für alle Einträge: eigene
-  Termine, Serien und Outlook-Termine. Gespeichert als `AlarmLeadMinutes` in `settings.json`, erlaubt sind 0 bis 1440.
+  Termine, Serien und Outlook-Termine. Vorbelegt sind 2 Minuten. Gespeichert als `AlarmLeadMinutes` in `settings.json`, erlaubt sind 0 bis 1440.
   Die Zeile zeigt weiter die Terminzeit, sie blinkt nur früher.
 - **Ausblenden (Tray)**: blendet das Fenster aus. Das Programm läuft weiter, Alarme kommen trotzdem.
 - **Beenden** schließt das Programm.
