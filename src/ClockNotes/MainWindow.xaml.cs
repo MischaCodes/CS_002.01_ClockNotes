@@ -1,0 +1,431 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Media;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace ClockNotes;
+
+/// <summary>Uhr mit Termin-Notizen; blinkt bei fälligen Terminen, bis sie quittiert werden.</summary>
+public partial class MainWindow : Window
+{
+    private const int MaxVisible = 8;
+    private const double Margin_ = 16;
+
+    private readonly Settings _settings = Storage.LoadSettings();
+    private readonly List<Note> _notes = Storage.LoadNotes();
+    private readonly ObservableCollection<NoteView> _views = [];
+    private readonly Dictionary<string, NoteView> _viewById = [];
+    private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _syncTimer = new() { Interval = TimeSpan.FromMinutes(5) };
+
+    private Line? _hourHand, _minuteHand, _secondHand;
+    private bool _blink;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _notes.RemoveAll(n => n.Done && n.Time < DateTime.Now.AddDays(-2));
+        Storage.SaveSettings(_settings); // legt beim ersten Start die Voreinstellungen an
+        NotesList.ItemsSource = _views;
+        BuildClock();
+        Topmost = _settings.AlwaysOnTop;
+        Refresh();
+        _tick.Tick += (_, _) => Tick();
+        _syncTimer.Tick += async (_, _) => await SyncOutlookAsync(manual: false);
+    }
+
+    // ---------- Fenster ----------
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_settings.Left is { } left && _settings.Top is { } top && IsOnScreen(left, top))
+        {
+            Left = left;
+            Top = top;
+        }
+        else
+        {
+            PlaceTopRight();
+        }
+        Tick();
+        _tick.Start();
+        if (_settings.OutlookEnabled)
+        {
+            _syncTimer.Start();
+            _ = SyncOutlookAsync(manual: false);
+        }
+    }
+
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_settings.Left is null)
+        {
+            PlaceTopRight();
+        }
+    }
+
+    private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        Storage.SaveSettings(_settings);
+        Storage.SaveNotes(_notes);
+    }
+
+    private static bool IsOnScreen(double left, double top) =>
+        left > SystemParameters.VirtualScreenLeft - 50 && top > SystemParameters.VirtualScreenTop - 50
+        && left < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 50
+        && top < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 50;
+
+    private void PlaceTopRight()
+    {
+        var area = SystemParameters.WorkArea;
+        Left = area.Right - ActualWidth - Margin_;
+        Top = area.Top + Margin_;
+    }
+
+    private void Root_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState != MouseButtonState.Pressed)
+        {
+            return;
+        }
+        DragMove();
+        _settings.Left = Left;
+        _settings.Top = Top;
+        Storage.SaveSettings(_settings);
+    }
+
+    // ---------- Uhr ----------
+
+    private bool IsAnalog => _settings.ClockStyle >= 2;
+
+    private void BuildClock()
+    {
+        DigitalPanel.Visibility = IsAnalog ? Visibility.Collapsed : Visibility.Visible;
+        AnalogCanvas.Visibility = IsAnalog ? Visibility.Visible : Visibility.Collapsed;
+        TimeText.FontSize = _settings.ClockStyle == 1 ? 54 : 40;
+        DateText.Visibility = Visibility.Visible;
+        if (!IsAnalog)
+        {
+            return;
+        }
+
+        AnalogCanvas.Children.Clear();
+        const double c = 75, r = 72;
+        var face = new Ellipse
+        {
+            Width = 2 * r, Height = 2 * r,
+            Fill = new SolidColorBrush(Color.FromArgb(0x22, 255, 255, 255)),
+            Stroke = new SolidColorBrush(Color.FromArgb(0x99, 255, 255, 255)), StrokeThickness = 1.5,
+        };
+        Canvas.SetLeft(face, c - r);
+        Canvas.SetTop(face, c - r);
+        AnalogCanvas.Children.Add(face);
+
+        var classic = _settings.ClockStyle == 2;
+        for (var i = 0; i < 60; i++)
+        {
+            var hour = i % 5 == 0;
+            if (!classic && i % 15 != 0)
+            {
+                continue;
+            }
+            var len = hour ? 9 : 4;
+            var a = i * 6 * Math.PI / 180;
+            AnalogCanvas.Children.Add(new Line
+            {
+                X1 = c + Math.Sin(a) * (r - 3), Y1 = c - Math.Cos(a) * (r - 3),
+                X2 = c + Math.Sin(a) * (r - 3 - len), Y2 = c - Math.Cos(a) * (r - 3 - len),
+                Stroke = Brushes.White, StrokeThickness = hour ? 2 : 1,
+            });
+        }
+        if (classic)
+        {
+            for (var h = 1; h <= 12; h++)
+            {
+                var a = h * 30 * Math.PI / 180;
+                var t = new TextBlock { Text = h.ToString(), Foreground = Brushes.White, FontSize = 12, FontWeight = FontWeights.SemiBold };
+                t.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                Canvas.SetLeft(t, c + Math.Sin(a) * 54 - t.DesiredSize.Width / 2);
+                Canvas.SetTop(t, c - Math.Cos(a) * 54 - t.DesiredSize.Height / 2);
+                AnalogCanvas.Children.Add(t);
+            }
+        }
+        _hourHand = Hand(40, 4, Brushes.White);
+        _minuteHand = Hand(58, 3, Brushes.White);
+        _secondHand = Hand(64, 1.2, new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)));
+        var hub = new Ellipse { Width = 8, Height = 8, Fill = Brushes.White };
+        Canvas.SetLeft(hub, c - 4);
+        Canvas.SetTop(hub, c - 4);
+        AnalogCanvas.Children.Add(hub);
+    }
+
+    private Line Hand(double length, double thickness, Brush brush)
+    {
+        var line = new Line
+        {
+            X1 = 75, Y1 = 75, X2 = 75, Y2 = 75 - length,
+            Stroke = brush, StrokeThickness = thickness, StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round, RenderTransform = new RotateTransform(0, 75, 75),
+        };
+        AnalogCanvas.Children.Add(line);
+        return line;
+    }
+
+    private void UpdateClock(DateTime now)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        if (IsAnalog)
+        {
+            Rotate(_hourHand, now.Hour % 12 * 30 + now.Minute * 0.5);
+            Rotate(_minuteHand, now.Minute * 6 + now.Second * 0.1);
+            Rotate(_secondHand, now.Second * 6);
+            if (_secondHand != null)
+            {
+                _secondHand.Visibility = _settings.ShowSeconds ? Visibility.Visible : Visibility.Collapsed;
+            }
+            return;
+        }
+        TimeText.Text = now.ToString(_settings.ShowSeconds ? "HH:mm:ss" : "HH:mm", culture);
+        DateText.Text = _settings.ClockStyle == 1
+            ? now.ToString("dddd, d. MMMM yyyy", culture)
+            : now.ToString("ddd dd.MM.", culture);
+    }
+
+    private static void Rotate(Line? hand, double angle)
+    {
+        if (hand?.RenderTransform is RotateTransform rt)
+        {
+            rt.Angle = angle;
+        }
+    }
+
+    // ---------- Alarm ----------
+
+    private void Tick()
+    {
+        var now = DateTime.Now;
+        UpdateClock(now);
+
+        var anyAlarm = false;
+        var newAlarm = false;
+        foreach (var v in _views)
+        {
+            var lead = v.Note.FromOutlook ? _settings.OutlookLeadMinutes : 0;
+            if (!v.IsAlarm && v.Note.Time.AddMinutes(-lead) <= now)
+            {
+                v.IsAlarm = true;
+                newAlarm = true;
+            }
+            if (v.IsAlarm)
+            {
+                anyAlarm = true;
+                v.Blink = _blink;
+            }
+        }
+        _blink = !_blink;
+
+        if (newAlarm && _settings.PlaySound)
+        {
+            SystemSounds.Exclamation.Play();
+        }
+        // Bei Alarm immer nach vorn, auch wenn „Immer sichtbar“ aus ist.
+        Topmost = _settings.AlwaysOnTop || anyAlarm;
+    }
+
+    private void Acknowledge(NoteView view)
+    {
+        view.Note.Done = true;
+        Save();
+        Refresh();
+    }
+
+    private void Note_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: NoteView { IsAlarm: true } view })
+        {
+            Acknowledge(view);
+            e.Handled = true; // kein Fensterverschieben beim Quittieren
+        }
+    }
+
+    private static NoteView? NoteOf(object sender) =>
+        sender is MenuItem { Parent: ContextMenu { PlacementTarget: FrameworkElement { DataContext: NoteView v } } } ? v : null;
+
+    private void NoteAck_Click(object sender, RoutedEventArgs e)
+    {
+        if (NoteOf(sender) is { } v)
+        {
+            Acknowledge(v);
+        }
+    }
+
+    private void NoteDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (NoteOf(sender) is not { } v)
+        {
+            return;
+        }
+        // Outlook-Termine nur als erledigt markieren, sonst kämen sie beim Abgleich wieder.
+        if (v.Note.FromOutlook)
+        {
+            v.Note.Done = true;
+        }
+        else
+        {
+            _notes.Remove(v.Note);
+        }
+        Save();
+        Refresh();
+    }
+
+    // ---------- Liste ----------
+
+    private void Save() => Storage.SaveNotes(_notes);
+
+    private void Refresh()
+    {
+        var wanted = _notes.Where(n => !n.Done).OrderBy(n => n.Time).Take(MaxVisible).ToList();
+        _views.Clear();
+        foreach (var n in wanted)
+        {
+            if (!_viewById.TryGetValue(n.Id, out var view) || !ReferenceEquals(view.Note, n))
+            {
+                view = new NoteView(n);
+                _viewById[n.Id] = view;
+            }
+            _views.Add(view);
+        }
+        foreach (var stale in _viewById.Keys.Where(k => wanted.All(n => n.Id != k)).ToList())
+        {
+            _viewById.Remove(stale);
+        }
+    }
+
+    private void AddNote_Click(object sender, RoutedEventArgs e)
+    {
+        var input = InputDialog.Ask("Termin hinzufügen",
+            "Eingabe: „HH:mm Text“, für ein anderes Datum „TT.MM. HH:mm Text“.\nBeispiel: 14:30 Zahnarzt anrufen");
+        if (input is null)
+        {
+            return;
+        }
+        if (NoteParser.Parse(input, DateTime.Now) is not { } note)
+        {
+            MessageBox.Show("Bitte „HH:mm Text“ oder „TT.MM. HH:mm Text“ eingeben.", "Termin hinzufügen");
+            return;
+        }
+        _notes.Add(note);
+        Save();
+        Refresh();
+    }
+
+    // ---------- Menü ----------
+
+    private void MainMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        Style0.IsChecked = _settings.ClockStyle == 0;
+        Style1.IsChecked = _settings.ClockStyle == 1;
+        Style2.IsChecked = _settings.ClockStyle == 2;
+        Style3.IsChecked = _settings.ClockStyle == 3;
+        TopmostItem.IsChecked = _settings.AlwaysOnTop;
+        SyncItem.Visibility = _settings.OutlookEnabled ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Style_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: string tag } && int.TryParse(tag, out var style))
+        {
+            _settings.ClockStyle = style;
+            Storage.SaveSettings(_settings);
+            BuildClock();
+            UpdateClock(DateTime.Now);
+        }
+    }
+
+    private void Topmost_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.AlwaysOnTop = TopmostItem.IsChecked;
+        Storage.SaveSettings(_settings);
+        Topmost = _settings.AlwaysOnTop;
+    }
+
+    private void ResetPosition_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.Left = null;
+        _settings.Top = null;
+        Storage.SaveSettings(_settings);
+        PlaceTopRight();
+    }
+
+    private async void Options_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OptionsDialog(_settings);
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+        Storage.SaveSettings(_settings);
+        UpdateClock(DateTime.Now);
+        if (_settings.OutlookEnabled)
+        {
+            _syncTimer.Start();
+            await SyncOutlookAsync(manual: true);
+        }
+        else
+        {
+            _syncTimer.Stop();
+        }
+    }
+
+    private async void Sync_Click(object sender, RoutedEventArgs e) => await SyncOutlookAsync(manual: true);
+
+    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+
+    // ---------- Outlook (wahlweise) ----------
+
+    private async Task SyncOutlookAsync(bool manual)
+    {
+        if (!_settings.OutlookEnabled)
+        {
+            return;
+        }
+        var (items, error) = await OutlookSync.FetchAsync(_settings.OutlookDays);
+        if (error != null)
+        {
+            if (manual)
+            {
+                MessageBox.Show("Outlook-Abgleich nicht möglich:\n" + error, "ClockNotes");
+            }
+            return;
+        }
+
+        var now = DateTime.Now;
+        var fetched = items.Select(i => i.Id).ToHashSet();
+        foreach (var item in items)
+        {
+            var note = _notes.FirstOrDefault(n => n.Id == item.Id);
+            if (note is null)
+            {
+                _notes.Add(new Note
+                {
+                    Id = item.Id, Time = item.Start, Text = item.Subject, FromOutlook = true,
+                    Done = item.Start < now, // Vergangenes blinkt nicht nachträglich
+                });
+            }
+            else
+            {
+                note.Time = item.Start;
+                note.Text = item.Subject;
+            }
+        }
+        // In Outlook gelöschte oder verschobene Termine verschwinden auch hier.
+        _notes.RemoveAll(n => n.FromOutlook && !n.Done && n.Time >= DateTime.Today && !fetched.Contains(n.Id));
+        Save();
+        Refresh();
+    }
+}

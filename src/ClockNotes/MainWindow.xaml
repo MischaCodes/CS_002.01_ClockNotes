@@ -1,0 +1,65 @@
+<Window x:Class="ClockNotes.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ClockNotes" SizeToContent="WidthAndHeight" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ShowInTaskbar="False" ResizeMode="NoResize" Topmost="True"
+        Loaded="Window_Loaded" SizeChanged="Window_SizeChanged" Closing="Window_Closing">
+    <Border x:Name="Root" CornerRadius="12" Background="#B0141C26" Padding="12" MinWidth="240" MaxWidth="340"
+            MouseLeftButtonDown="Root_MouseLeftButtonDown">
+        <Border.ContextMenu>
+            <ContextMenu x:Name="MainMenu" Opened="MainMenu_Opened">
+                <MenuItem Header="Termin hinzufügen …" Click="AddNote_Click"/>
+                <Separator/>
+                <MenuItem Header="Uhr">
+                    <MenuItem x:Name="Style0" Header="Digital" Tag="0" Click="Style_Click"/>
+                    <MenuItem x:Name="Style1" Header="Digital groß mit Datum" Tag="1" Click="Style_Click"/>
+                    <MenuItem x:Name="Style2" Header="Analog klassisch" Tag="2" Click="Style_Click"/>
+                    <MenuItem x:Name="Style3" Header="Analog schlicht" Tag="3" Click="Style_Click"/>
+                </MenuItem>
+                <MenuItem x:Name="TopmostItem" Header="Immer sichtbar" IsCheckable="True" Click="Topmost_Click"/>
+                <MenuItem Header="Position rechts oben" Click="ResetPosition_Click"/>
+                <Separator/>
+                <MenuItem Header="Einstellungen …" Click="Options_Click"/>
+                <MenuItem x:Name="SyncItem" Header="Outlook jetzt abgleichen" Click="Sync_Click"/>
+                <Separator/>
+                <MenuItem Header="Beenden" Click="Exit_Click"/>
+            </ContextMenu>
+        </Border.ContextMenu>
+        <StackPanel>
+            <Grid HorizontalAlignment="Center">
+                <StackPanel x:Name="DigitalPanel" HorizontalAlignment="Center">
+                    <TextBlock x:Name="TimeText" Foreground="{StaticResource Fg}" FontSize="40" FontWeight="Light"
+                               HorizontalAlignment="Center" Effect="{StaticResource TextShadow}"/>
+                    <TextBlock x:Name="DateText" Foreground="{StaticResource Muted}" FontSize="13"
+                               HorizontalAlignment="Center" Effect="{StaticResource TextShadow}"/>
+                </StackPanel>
+                <Canvas x:Name="AnalogCanvas" Width="150" Height="150" Visibility="Collapsed"/>
+            </Grid>
+            <ItemsControl x:Name="NotesList" Margin="0,10,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{Binding RowBrush}" CornerRadius="4" Padding="6,3" Margin="0,1"
+                                ToolTip="{Binding Hint}" MouseLeftButtonDown="Note_MouseLeftButtonDown">
+                            <Border.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Quittieren" Click="NoteAck_Click"/>
+                                    <MenuItem Header="Löschen" Click="NoteDelete_Click"/>
+                                </ContextMenu>
+                            </Border.ContextMenu>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource Muted}" FontWeight="SemiBold"
+                                           Margin="0,0,8,0" Effect="{StaticResource TextShadow}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{StaticResource Fg}"
+                                           TextTrimming="CharacterEllipsis" Effect="{StaticResource TextShadow}"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </Border>
+</Window>

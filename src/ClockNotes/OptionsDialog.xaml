@@ -1,0 +1,34 @@
+<Window x:Class="ClockNotes.OptionsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Einstellungen" Width="400" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize" Background="{StaticResource Bg}" ShowInTaskbar="False" Topmost="True">
+    <StackPanel Margin="16">
+        <CheckBox x:Name="SoundBox" Content="Bei Alarm einen Ton abspielen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
+        <CheckBox x:Name="SecondsBox" Content="Sekunden anzeigen" Foreground="{StaticResource Fg}" Margin="0,0,0,14"/>
+
+        <CheckBox x:Name="OutlookBox" Content="Outlook-Termine übernehmen (wahlweise)" Foreground="{StaticResource Fg}"
+                  FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="20,0,0,8"
+                   Text="Liest den Standardkalender des klassischen Outlook. Das neue Outlook wird nicht unterstützt."/>
+        <Grid Margin="20,0,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="70"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition/>
+                <RowDefinition/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Tage im Voraus" Foreground="{StaticResource Fg}" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox x:Name="DaysBox" Grid.Column="1" Padding="4" Margin="0,2"/>
+            <TextBlock Grid.Row="1" Text="Minuten Vorlauf (blinkt vor Beginn)" Foreground="{StaticResource Fg}" VerticalAlignment="Center" Margin="0,2"/>
+            <TextBox x:Name="LeadBox" Grid.Row="1" Grid.Column="1" Padding="4" Margin="0,2"/>
+        </Grid>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="OK" IsDefault="True" Style="{StaticResource FlatButton}" Width="80" Click="Ok_Click"/>
+            <Button Content="Abbrechen" IsCancel="True" Style="{StaticResource FlatButton}" Width="80"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
