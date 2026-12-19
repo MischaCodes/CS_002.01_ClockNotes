@@ -350,8 +350,7 @@ public partial class MainWindow : Window
         var newAlarm = false;
         foreach (var v in _views)
         {
-            var lead = v.Note.FromOutlook ? _settings.OutlookLeadMinutes : 0;
-            if (!v.IsAlarm && v.Note.Time.AddMinutes(-lead) <= now)
+            if (!v.IsAlarm && v.Note.IsDue(now, _settings.AlarmLeadMinutes))
             {
                 v.IsAlarm = true;
                 newAlarm = true;

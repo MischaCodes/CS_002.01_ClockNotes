@@ -20,15 +20,15 @@ public partial class OptionsDialog : Window
         GraphRadio.IsChecked = settings.OutlookMode == 1;
         ClientBox.Text = settings.GraphClientId;
         DaysBox.Text = settings.OutlookDays.ToString();
-        LeadBox.Text = settings.OutlookLeadMinutes.ToString();
+        LeadBox.Text = settings.AlarmLeadMinutes.ToString();
     }
 
     private void Ok_Click(object sender, RoutedEventArgs e)
     {
         if (!int.TryParse(DaysBox.Text, out var days) || days is < 1 or > 30
-            || !int.TryParse(LeadBox.Text, out var lead) || lead is < 0 or > 240)
+            || !int.TryParse(LeadBox.Text, out var lead) || lead is < 0 or > 1440)
         {
-            MessageBox.Show(this, "Tage: 1 bis 30, Vorlauf: 0 bis 240 Minuten.", "Einstellungen");
+            MessageBox.Show(this, "Tage: 1 bis 30, Warnung vor dem Termin: 0 bis 1440 Minuten.", "Einstellungen");
             return;
         }
         _settings.PlaySound = SoundBox.IsChecked == true;
@@ -44,7 +44,7 @@ public partial class OptionsDialog : Window
         _settings.OutlookMode = GraphRadio.IsChecked == true ? 1 : 0;
         _settings.GraphClientId = ClientBox.Text.Trim();
         _settings.OutlookDays = days;
-        _settings.OutlookLeadMinutes = lead;
+        _settings.AlarmLeadMinutes = lead;
         DialogResult = true;
     }
 }

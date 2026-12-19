@@ -28,7 +28,11 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
 - **Immer sichtbar**: an = liegt über allen Fenstern, aus = normales Fenster. Bei einem Alarm kommt es
   trotzdem kurz nach vorn.
 - **Position rechts oben**: setzt die Position zurück. Sonst ist das Fenster per Ziehen frei verschiebbar.
-- **Einstellungen …**: Ton, Sekunden, Autostart und die Outlook-Anbindung.
+- **Einstellungen …**: Warnzeit, Ton, Sekunden, Tray-Symbol, Autostart und die Outlook-Anbindung.
+- **Warnzeit**: In den Einstellungen legen Sie fest, wie viele Minuten vor dem Termin die Warnung beginnt (Blinken, Ton,
+  Sprechblase). `0` heißt genau zur Terminzeit, `10` zehn Minuten vorher. Die Zeit gilt für alle Einträge: eigene
+  Termine, Serien und Outlook-Termine. Gespeichert als `AlarmLeadMinutes` in `settings.json`, erlaubt sind 0 bis 1440.
+  Die Zeile zeigt weiter die Terminzeit, sie blinkt nur früher.
 - **Ausblenden (Tray)**: blendet das Fenster aus. Das Programm läuft weiter, Alarme kommen trotzdem.
 - **Beenden** schließt das Programm.
 
@@ -46,8 +50,8 @@ Ein Symbol im Infobereich der Taskleiste (unten rechts, evtl. hinter dem Pfeil �
 ## Outlook (wahlweise)
 
 Standardmäßig aus. Unter „Einstellungen …“ einschalten und die Variante wählen. Beide Varianten liefern
-dieselben Termine. Tage im Voraus (Standard 2) und Vorlauf in Minuten (Standard 5) gelten für beide:
-so früh blinkt ein Outlook-Termin vor Beginn.
+dieselben Termine. Die Tage im Voraus (Standard 2) gelten für beide. Wie früh ein Outlook-Termin warnt, bestimmt die allgemeine Warnzeit
+(siehe oben).
 
 **Klassisches Outlook** (auf dem PC installiert): liest den Standardkalender per COM. Keine Anmeldung nötig.
 
@@ -80,8 +84,8 @@ bei `false` wird er entfernt. Standard: aus.
 
 ## Voreinstellungen
 
-Digitaluhr, rechts oben, immer sichtbar, Sekunden an, Ton an, Tray-Symbol an, Autostart aus, Outlook aus
-(klassisch, 2 Tage, 5 Minuten Vorlauf).
+Digitaluhr, rechts oben, immer sichtbar, Sekunden an, Ton an, Warnzeit 0 Minuten, Tray-Symbol an, Autostart aus,
+Outlook aus (klassisch, 2 Tage).
 Die Datei `settings.json` entsteht beim ersten Start mit diesen Werten.
 
 ## Daten
@@ -118,11 +122,25 @@ Ablage unter `%MWG_DATASPACE%\C#_002.02_ClockNotes\` (ohne Variable: `D:\Dataspa
 ```
 
 Weitere Schalter: `-InstallDir <Pfad>` (anderer Zielordner), `-NoBuild` (vorhandenen Ordner `publish` verwenden),
-`-NoStartMenu`. Das Skript prüft die .NET-9-Desktop-Runtime und das SDK und bricht mit einer Meldung ab, wenn
-etwas fehlt. Es beendet nur Instanzen, die aus dem Installationsordner laufen, löscht einen Zielordner nur, wenn
+`-NoStartMenu`, `-SelfContained`, `-NoAutoInstall`, `-DotnetInstallDir <Pfad>`. Das Skript prüft die .NET-9-Desktop-Runtime
+und das SDK (siehe unten). Es beendet nur Instanzen, die aus dem Installationsordner laufen, löscht einen Zielordner nur, wenn
 er leer ist oder `ClockNotes.exe` enthält, und entfernt nur Verknüpfungen, die auf diese Installation zeigen.
 `-Autostart` setzt den Run-Eintrag und `"Autostart": true` in `settings.json`, damit die App den Eintrag beim Start
 nicht wieder entfernt.
+
+**Fehlendes .NET wird automatisch installiert.** Fehlt die Desktop-Runtime (oder zum Bauen das SDK), versucht das
+Skript es selbst zu beschaffen:
+
+1. `winget install` (systemweit; Windows fragt dabei einmal nach Administratorrechten).
+2. Sonst das offizielle `dotnet-install.ps1` von Microsoft, nur für Ihr Konto und ohne Administratorrechte.
+   Das Skript setzt dann `DOTNET_ROOT` für Ihr Konto, **aber nur, wenn es sonst kein .NET auf dem PC gibt**
+   (sonst würden andere .NET-Programme ihre Runtimes nicht mehr finden). Startmenü-Verknüpfungen sehen die
+   neue Variable erst nach einer erneuten Windows-Anmeldung.
+3. Gibt es ein systemweites .NET ohne Desktop-Runtime und weder winget noch Administratorrechte, bricht das Skript
+   mit einer Erklärung ab. Dann hilft `-SelfContained`: Die Runtime wird in die App eingebaut (ca. 170 MB statt
+   2 MB), der PC braucht keine Runtime.
+
+`-NoAutoInstall` schaltet das Nachinstallieren ab, das Skript meldet dann nur, was fehlt.
 
 Bei „Skript wird nicht ausgeführt“: einmal `powershell -ExecutionPolicy Bypass -File .\install.ps1` aufrufen.
 

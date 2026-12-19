@@ -111,3 +111,21 @@ public class RecurrenceTests
         Assert.Equal(new DateTime(2027, 12, 24, 18, 0, 0),
             Make(Recurrence.Yearly, new DateTime(2026, 12, 24, 18, 0, 0)).NextOccurrence(new DateTime(2026, 12, 24, 18, 1, 0)));
 }
+
+public class AlarmTests
+{
+    private static readonly DateTime Termin = new(2026, 12, 16, 14, 0, 0);
+
+    [Theory]
+    [InlineData(0, 13, 59, false)]
+    [InlineData(0, 14, 0, true)]
+    [InlineData(10, 13, 49, false)]
+    [InlineData(10, 13, 50, true)]
+    [InlineData(10, 14, 5, true)]
+    [InlineData(-5, 13, 59, false)] // negative Werte zählen wie 0
+    public void Warnung_beginnt_zur_Vorwarnzeit(int lead, int hour, int minute, bool expected)
+    {
+        var note = new Note { Time = Termin };
+        Assert.Equal(expected, note.IsDue(new DateTime(2026, 12, 16, hour, minute, 0), lead));
+    }
+}

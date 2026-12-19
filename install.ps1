@@ -3,6 +3,12 @@
     Installiert oder entfernt ClockNotes fuer den aktuellen Benutzer (ohne Administratorrechte).
 
 .DESCRIPTION
+    Fehlt die .NET-9-Desktop-Runtime (oder zum Bauen das .NET-9-SDK), wird sie automatisch installiert:
+    zuerst per winget (systemweit, Windows fragt einmal nach Administratorrechten), sonst mit dem
+    offiziellen dotnet-install-Skript von Microsoft fuer den aktuellen Benutzer. -NoAutoInstall schaltet das ab.
+    Mit -SelfContained wird die Runtime in die App eingebaut; dann braucht der PC keine .NET-Runtime
+    (zum Bauen ist weiterhin das SDK noetig, es sei denn, -NoBuild verwendet einen fertigen Ordner).
+
     Installieren: baut die Release-Version (dotnet publish), kopiert sie nach
     %LOCALAPPDATA%\Programs\ClockNotes, legt eine Startmenue-Verknuepfung an und startet auf Wunsch.
     Deinstallieren (-Uninstall): beendet das Programm und entfernt Programmordner, Verknuepfungen
@@ -30,7 +36,11 @@ param(
     [switch]$DesktopShortcut,
     [switch]$Autostart,
     [switch]$Start,
-    [switch]$RemoveData        # nur mit -Uninstall: auch den Datenordner loeschen
+    [switch]$RemoveData,       # nur mit -Uninstall: auch den Datenordner loeschen
+    [switch]$NoAutoInstall,    # fehlendes .NET nicht automatisch installieren
+    [switch]$SelfContained,    # .NET-Runtime in die App einbauen (groesser, braucht aber keine Runtime auf dem PC)
+    [string]$DotnetInstallDir = (Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet'),  # Ziel der Benutzer-Installation
+    [switch]$AssumeMissing     # nur zum Testen: so tun, als waere .NET nicht vorhanden
 )
 
 $ErrorActionPreference = 'Stop'
@@ -93,9 +103,107 @@ function Remove-ShortcutIfOurs([string]$Path) {
     }
 }
 
-function Test-DesktopRuntime {
-    $runtimes = & dotnet --list-runtimes 2>$null
-    return [bool]($runtimes | Select-String 'Microsoft\.WindowsDesktop\.App 9\.')
+function Find-Dotnet {
+    if ($AssumeMissing) { return $null }
+    $candidates = @()
+    $cmd = Get-Command dotnet -ErrorAction SilentlyContinue
+    if ($cmd) { $candidates += $cmd.Source }
+    if ($env:DOTNET_ROOT) { $candidates += (Join-Path $env:DOTNET_ROOT 'dotnet.exe') }
+    $candidates += (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe')
+    $candidates += (Join-Path $DotnetInstallDir 'dotnet.exe')
+    foreach ($c in $candidates) { if ($c -and (Test-Path $c)) { return $c } }
+    return $null
+}
+
+function Get-DotnetState {
+    $exe = Find-Dotnet
+    if (-not $exe) { return [pscustomobject]@{ Path = $null; Runtime = $false; Sdk = $false } }
+    $runtimes = & $exe --list-runtimes 2>$null
+    $sdks     = & $exe --list-sdks 2>$null
+    [pscustomobject]@{
+        Path    = $exe
+        Runtime = [bool]($runtimes | Select-String 'Microsoft\.WindowsDesktop\.App 9\.')
+        Sdk     = [bool]($sdks | Select-String '^9\.')
+    }
+}
+
+function Update-SessionPath {
+    # Nach einer Installation die neuen Pfade in diese Sitzung uebernehmen.
+    $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $user    = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $env:Path = "$machine;$user"
+}
+
+function Test-GlobalDotnet {
+    # Gibt es bereits ein systemweites .NET (Programme, PATH)? Dann darf DOTNET_ROOT nicht umgebogen werden.
+    if ($AssumeMissing) { return $false }
+    if (Test-Path (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe')) { return $true }
+    $cmd = Get-Command dotnet -ErrorAction SilentlyContinue
+    return [bool]($cmd -and -not $cmd.Source.StartsWith($DotnetInstallDir, [StringComparison]::OrdinalIgnoreCase))
+}
+
+function Test-DotnetOk($State, [bool]$NeedSdk, [bool]$NeedRuntime) {
+    return ($State.Path -and (-not $NeedRuntime -or $State.Runtime) -and (-not $NeedSdk -or $State.Sdk))
+}
+
+function Install-Dotnet([bool]$NeedSdk, [bool]$NeedRuntime) {
+    $what = if ($NeedSdk) { '.NET-9-SDK' } else { '.NET-9-Desktop-Runtime' }
+    $id   = if ($NeedSdk) { 'Microsoft.DotNet.SDK.9' } else { 'Microsoft.DotNet.DesktopRuntime.9' }
+    if ($NoAutoInstall) {
+        throw "$what nicht gefunden. Automatische Installation ist mit -NoAutoInstall abgeschaltet. Manuell: https://dotnet.microsoft.com/download/dotnet/9.0"
+    }
+    Write-Host "$what fehlt und wird installiert ..."
+    if (-not $PSCmdlet.ShouldProcess($what, 'Installieren (winget, sonst dotnet-install)')) { return }
+
+    # 1. winget: systemweit, Windows fragt einmal nach Administratorrechten.
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        Write-Host "  winget install $id (Windows fragt eventuell nach Administratorrechten) ..."
+        & winget install --id $id -e --silent --accept-package-agreements --accept-source-agreements
+        Update-SessionPath
+        if (Test-DotnetOk (Get-DotnetState) $NeedSdk $NeedRuntime) { return }
+        Write-Warning 'winget hat .NET nicht bereitgestellt. Versuche das dotnet-install-Skript von Microsoft.'
+    }
+
+    # 2. dotnet-install.ps1: nur fuer den aktuellen Benutzer, keine Administratorrechte.
+    $globalExists = Test-GlobalDotnet
+    if ($NeedRuntime -and $globalExists) {
+        # Ein benutzerweites DOTNET_ROOT wuerde die Runtimes aller anderen .NET-Programme verdecken.
+        throw ('Auf diesem PC gibt es ein systemweites .NET ohne die benoetigte Desktop-Runtime. ' +
+               'Eine benutzerweite Installation wuerde andere .NET-Programme stoeren. ' +
+               'Bitte als Administrator installieren (winget install Microsoft.DotNet.DesktopRuntime.9) ' +
+               'oder mit -SelfContained eine App ohne benoetigte Runtime bauen.')
+    }
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $script = Join-Path ([IO.Path]::GetTempPath()) 'dotnet-install.ps1'
+    Write-Host '  Lade das offizielle dotnet-install-Skript (https://dot.net/v1/dotnet-install.ps1) ...'
+    Invoke-WebRequest -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $script -UseBasicParsing
+    if ($NeedSdk) {
+        & $script -Channel 9.0 -InstallDir $DotnetInstallDir -NoPath
+    } else {
+        & $script -Channel 9.0 -Runtime windowsdesktop -InstallDir $DotnetInstallDir -NoPath
+    }
+    if ($NeedRuntime) {
+        # Es gibt kein anderes .NET: die benutzerweite Installation per DOTNET_ROOT bekannt machen.
+        [Environment]::SetEnvironmentVariable('DOTNET_ROOT', $DotnetInstallDir, 'User')
+        $env:DOTNET_ROOT = $DotnetInstallDir
+        Write-Host "  .NET liegt in $DotnetInstallDir. DOTNET_ROOT ist fuer Ihr Konto gesetzt."
+        Write-Host '  Programme aus dem Startmenue sehen die neue Variable erst nach einer erneuten Windows-Anmeldung.'
+    } else {
+        Write-Host "  .NET-SDK liegt in $DotnetInstallDir (nur zum Bauen, keine Umgebungsvariable gesetzt)."
+    }
+    if (-not (Test-DotnetOk (Get-DotnetState) $NeedSdk $NeedRuntime)) {
+        throw "$what konnte nicht installiert werden. Bitte manuell installieren: https://dotnet.microsoft.com/download/dotnet/9.0"
+    }
+}
+
+function Confirm-Dotnet([bool]$NeedSdk, [bool]$NeedRuntime) {
+    if (-not $NeedSdk -and -not $NeedRuntime) { return 'dotnet' }   # nichts zu pruefen
+    $state = Get-DotnetState
+    if (Test-DotnetOk $state $NeedSdk $NeedRuntime) { return $state.Path }
+    Install-Dotnet $NeedSdk $NeedRuntime
+    $state = Get-DotnetState
+    if ($state.Path) { return $state.Path }
+    return 'dotnet'   # nur im -WhatIf-Lauf erreichbar
 }
 
 # ---------------------------------------------------------------- Deinstallieren
@@ -128,22 +236,22 @@ if ($Uninstall) {
 }
 
 # ---------------------------------------------------------------- Installieren
-if (-not (Test-DesktopRuntime)) {
-    throw '.NET-9-Desktop-Runtime nicht gefunden (dotnet --list-runtimes). Installation: https://dotnet.microsoft.com/download/dotnet/9.0 (".NET Desktop Runtime", x64).'
-}
+# Zum Bauen wird das SDK gebraucht, zum Ausfuehren die Desktop-Runtime (ausser bei -SelfContained).
+$DotnetExe = Confirm-Dotnet (-not $NoBuild) (-not $SelfContained)
 
 if ($NoBuild) {
     $source = Join-Path $Root 'publish'
     if (-not (Test-Path (Join-Path $source $Exe))) { throw "Kein $Exe unter '$source'. Zuerst bauen oder -NoBuild weglassen." }
 } else {
-    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue) -or -not (& dotnet --list-sdks 2>$null | Select-String '^9\.')) {
-        throw '.NET-9-SDK nicht gefunden (zum Bauen noetig). Alternativ ein fertiges publish-Verzeichnis mit -NoBuild verwenden.'
-    }
     $source = Join-Path ([IO.Path]::GetTempPath()) "$App-publish"
     if (Test-Path $source) { Remove-Item $source -Recurse -Force }
     Write-Host "Baue $App ..."
-    & dotnet publish (Join-Path $Root $Project) -c Release -o $source --nologo -v quiet
-    if ($LASTEXITCODE -ne 0) { throw "dotnet publish ist fehlgeschlagen (Exit $LASTEXITCODE)." }
+    if ($PSCmdlet.ShouldProcess($Project, 'Bauen (dotnet publish)')) {
+        $publishArgs = @('publish', (Join-Path $Root $Project), '-c', 'Release', '-o', $source, '--nologo', '-v', 'quiet')
+        if ($SelfContained) { $publishArgs += @('--self-contained', 'true', '-r', 'win-x64') }
+        & $DotnetExe @publishArgs
+        if ($LASTEXITCODE -ne 0) { throw "dotnet publish ist fehlgeschlagen (Exit $LASTEXITCODE)." }
+    }
 }
 
 Assert-SafeInstallDir

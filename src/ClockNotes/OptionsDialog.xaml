@@ -4,6 +4,16 @@
         Title="Einstellungen" Width="400" SizeToContent="Height" WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize" Background="{StaticResource Bg}" ShowInTaskbar="False" Topmost="True">
     <StackPanel Margin="16">
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="70"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Foreground="{StaticResource Fg}" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Text="Warnung beginnt … Minuten vor dem Termin (0 = zur Terminzeit)"
+                       ToolTip="Gilt für alle Einträge, auch Serien und Outlook-Termine. Ab diesem Zeitpunkt blinkt die Zeile und der Ton läuft."/>
+            <TextBox x:Name="LeadBox" Grid.Column="1" Padding="4" Margin="8,0,0,0"/>
+        </Grid>
         <CheckBox x:Name="SoundBox" Content="Bei Alarm einen Ton abspielen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
         <CheckBox x:Name="SecondsBox" Content="Sekunden anzeigen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
         <CheckBox x:Name="TrayBox" Content="Symbol im Infobereich (Tray) anzeigen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
@@ -26,14 +36,8 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="70"/>
             </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition/>
-                <RowDefinition/>
-            </Grid.RowDefinitions>
             <TextBlock Text="Tage im Voraus" Foreground="{StaticResource Fg}" VerticalAlignment="Center" Margin="0,2"/>
             <TextBox x:Name="DaysBox" Grid.Column="1" Padding="4" Margin="0,2"/>
-            <TextBlock Grid.Row="1" Text="Minuten Vorlauf (blinkt vor Beginn)" Foreground="{StaticResource Fg}" VerticalAlignment="Center" Margin="0,2"/>
-            <TextBox x:Name="LeadBox" Grid.Row="1" Grid.Column="1" Padding="4" Margin="0,2"/>
         </Grid>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">

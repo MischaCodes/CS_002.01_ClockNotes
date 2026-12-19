@@ -36,6 +36,9 @@ public class Note
     /// <summary>Erster Termin der Serie; daraus werden Wochentag und Monatstag berechnet.</summary>
     public DateTime? Anchor { get; set; }
 
+    /// <summary>Beginnt die Warnung? Die Warnzeit liegt <paramref name="leadMinutes"/> Minuten vor dem Termin.</summary>
+    public bool IsDue(DateTime now, int leadMinutes) => Time.AddMinutes(-Math.Max(0, leadMinutes)) <= now;
+
     /// <summary>Der nächste Termin der Serie nach <paramref name="after"/> (und nach dem aktuellen Termin).</summary>
     public DateTime NextOccurrence(DateTime after)
     {
@@ -118,8 +121,8 @@ public class Settings
     /// <summary>Wie viele Tage im Voraus Termine aus Outlook geholt werden.</summary>
     public int OutlookDays { get; set; } = 2;
 
-    /// <summary>Wie viele Minuten vor Beginn ein Outlook-Termin blinkt.</summary>
-    public int OutlookLeadMinutes { get; set; } = 5;
+    /// <summary>Wie viele Minuten vor dem Termin die Warnung (Blinken, Ton) beginnt. 0 = genau zur Terminzeit.</summary>
+    public int AlarmLeadMinutes { get; set; }
 }
 
 /// <summary>Anzeige-Hülle um eine Notiz mit Alarm- und Blinkzustand.</summary>
