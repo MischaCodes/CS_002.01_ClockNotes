@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _syncTimer = new() { Interval = TimeSpan.FromMinutes(5) };
 
     private Line? _hourHand, _minuteHand, _secondHand;
+    private TextBlock? _dateLabel;
     private readonly TextBlock[] _digits = new TextBlock[6]; // HH MM SS, je zwei Ziffernfelder
     private readonly TextBlock[] _colons = new TextBlock[2];
     private bool _blink;
@@ -204,6 +205,22 @@ public partial class MainWindow : Window
                 AnalogCanvas.Children.Add(t);
             }
         }
+        // Datumsfenster unterhalb der Mitte, die Zeiger laufen darüber.
+        _dateLabel = new TextBlock
+        {
+            Foreground = Brushes.White, FontSize = 10, FontWeight = FontWeights.SemiBold,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        };
+        var dateBox = new Border
+        {
+            Width = 52, Height = 16, CornerRadius = new CornerRadius(3), Child = _dateLabel,
+            Background = new SolidColorBrush(Color.FromArgb(0xB0, 0x0B, 0x10, 0x18)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x99, 255, 255, 255)), BorderThickness = new Thickness(1),
+        };
+        Canvas.SetLeft(dateBox, c - 26);
+        Canvas.SetTop(dateBox, c + 26);
+        AnalogCanvas.Children.Add(dateBox);
+
         _hourHand = Hand(40, 4, Brushes.White);
         _minuteHand = Hand(58, 3, Brushes.White);
         _secondHand = Hand(64, 1.2, new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)));
@@ -283,6 +300,10 @@ public partial class MainWindow : Window
             Rotate(_hourHand, now.Hour % 12 * 30 + now.Minute * 0.5);
             Rotate(_minuteHand, now.Minute * 6 + now.Second * 0.1);
             Rotate(_secondHand, now.Second * 6);
+            if (_dateLabel != null)
+            {
+                _dateLabel.Text = now.ToString("ddd dd.MM.", culture);
+            }
             if (_secondHand != null)
             {
                 _secondHand.Visibility = _settings.ShowSeconds ? Visibility.Visible : Visibility.Collapsed;

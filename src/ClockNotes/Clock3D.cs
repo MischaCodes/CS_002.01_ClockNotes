@@ -169,6 +169,8 @@ public sealed class AnalogClock3D
     private readonly GeometryModel3D _secondModel;
     private readonly GeometryModel3D _secondShadow;
     private bool _secondVisible = true;
+    private readonly ImageBrush _faceBrush = new() { Stretch = Stretch.Fill };
+    private DateTime _lastDate;
 
     public Viewport3D View { get; }
 
@@ -191,7 +193,9 @@ public sealed class AnalogClock3D
 
         var face = new MeshBuilder();
         face.Disc(FaceRadius, FaceZ, 72);
-        var faceMaterial = new DiffuseMaterial(new ImageBrush(RenderFace(512)) { Stretch = Stretch.Fill });
+        _lastDate = DateTime.Today;
+        _faceBrush.ImageSource = RenderFace(512, _lastDate);
+        var faceMaterial = new DiffuseMaterial(_faceBrush);
         _root.Children.Add(new GeometryModel3D(face.Mesh, faceMaterial));
 
         // Schatten der Zeiger auf dem Zifferblatt: gleiche Drehung, aber versetzt und halbtransparent.
@@ -236,6 +240,11 @@ public sealed class AnalogClock3D
 
     public void Update(DateTime now, bool showSeconds)
     {
+        if (now.Date != _lastDate)
+        {
+            _lastDate = now.Date;
+            _faceBrush.ImageSource = RenderFace(512, _lastDate); // Datumsfenster neu zeichnen
+        }
         _hour.Angle = -(now.Hour % 12 * 30 + now.Minute * 0.5);
         _minute.Angle = -(now.Minute * 6 + now.Second * 0.1);
         _second.Angle = -(now.Second * 6);
@@ -278,7 +287,7 @@ public sealed class AnalogClock3D
     }
 
     /// <summary>Zeichnet das Zifferblatt (Verlauf, Striche, Ziffern) als Bild für die Textur.</summary>
-    private static ImageSource RenderFace(int px)
+    private static ImageSource RenderFace(int px, DateTime date)
     {
         var canvas = new Canvas { Width = px, Height = px };
         double c = px / 2.0, r = px / 2.0 - 2;
@@ -316,6 +325,23 @@ public sealed class AnalogClock3D
             Canvas.SetTop(t, c - Math.Cos(a) * r * 0.74 - t.DesiredSize.Height / 2);
             canvas.Children.Add(t);
         }
+
+        // Datumsfenster unterhalb der Mitte (die Zeiger laufen darüber).
+        var box = new Border
+        {
+            Width = px * 0.27, Height = px * 0.085, CornerRadius = new CornerRadius(px * 0.012),
+            Background = new SolidColorBrush(Color.FromRgb(0x0B, 0x10, 0x18)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0x9A, 0xA4, 0xB2)), BorderThickness = new Thickness(px * 0.004),
+            Child = new TextBlock
+            {
+                Text = date.ToString("ddd dd.MM.", CultureInfo.CurrentCulture), Foreground = Brushes.White,
+                FontSize = px * 0.052, FontWeight = FontWeights.SemiBold,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        Canvas.SetLeft(box, c - box.Width / 2);
+        Canvas.SetTop(box, c + r * 0.36);
+        canvas.Children.Add(box);
 
         canvas.Measure(new Size(px, px));
         canvas.Arrange(new Rect(0, 0, px, px));

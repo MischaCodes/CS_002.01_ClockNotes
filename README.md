@@ -19,6 +19,7 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
 - Rechtsklick auf eine Zeile: Bearbeiten, Quittieren oder Löschen.
 - **Uhr**: Digital, Digital groß mit Datum, Analog klassisch, Analog schlicht, Analog 3D, Digital 3D.
   Bei der Digitaluhr haben Stunden, Minuten und Sekunden feste Felder, die Anzeige springt nicht.
+  Alle Analoguhren (auch Analog 3D) zeigen das Datum in einem Fenster unterhalb der Mitte, z. B. „Sa 19.12.“.
   Die 3D-Uhren sind echte WPF-3D-Modelle, bewusst ohne Schräglage (frontal). Die Tiefe kommt aus Form, Licht
   und Schatten: Analog 3D hat ein gewölbtes Metallgehäuse mit vertieftem Zifferblatt und Zeiger in gestaffelter
   Höhe mit Schatten. Digital 3D zeigt erhabene Ziffern mit Schatten auf einer Platte, die vertieft im
