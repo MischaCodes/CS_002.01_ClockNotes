@@ -94,6 +94,54 @@ Ablage unter `%MWG_DATASPACE%\C#_002.02_ClockNotes\` (ohne Variable: `D:\Dataspa
 - `settings.json`: Einstellungen und Position
 - `graph.cache`: verschlüsselte Anmeldung für das neue Outlook (nur wenn genutzt)
 
+## Installation
+
+**Voraussetzungen**
+
+- Windows 10 oder 11 (64 Bit). Die App ist eine WPF-Anwendung und läuft nur unter Windows.
+- Die **.NET-9-Desktop-Runtime** (`Microsoft.WindowsDesktop.App 9.x`) zum Ausführen. Prüfen mit
+  `dotnet --list-runtimes`. Fehlt sie, startet das Programm nicht. Download: dotnet.microsoft.com
+  („.NET 9 Desktop Runtime“, x64). Zum Selbstbauen braucht man statt der Runtime das **.NET-9-SDK**.
+- Optional für den Outlook-Abgleich: das **klassische Outlook** (installiert und mindestens einmal gestartet) oder für
+  das neue Outlook / Microsoft 365 eine eigene App-Registrierung (siehe Abschnitt Outlook). Ohne beides läuft ClockNotes
+  vollständig, nur ohne Outlook-Termine.
+
+**Schritte**
+
+1. Bauen: `dotnet publish src/ClockNotes -c Release -o publish`
+2. Den Ordner `publish\` an einen festen Ort kopieren, zum Beispiel
+   `%LOCALAPPDATA%\Programs\ClockNotes\`. Die App läuft auch direkt aus `publish\` im Projektordner, dann darf
+   der Ordner später nicht verschoben werden.
+3. `ClockNotes.exe` starten. Beim ersten Start legt die App ihren Datenordner und die Dateien selbst an.
+4. Verknüpfung: Rechtsklick auf `ClockNotes.exe` › „Weitere Optionen anzeigen“ › „Verknüpfung erstellen“, auf den Desktop
+   legen, dann Rechtsklick auf die Verknüpfung › „An Taskleiste anheften“ (und bei Bedarf „An Start anheften“).
+   Windows 11 erlaubt das Anheften nur über die Oberfläche, ein Programm kann es nicht selbst erledigen.
+5. Autostart: in den Einstellungen „Mit Windows starten“ ankreuzen oder `"Autostart": true` in `settings.json`
+   setzen (Abschnitt Autostart). Das Programm trägt sich selbst ein, ein manueller Eintrag im Startordner ist nicht nötig.
+
+**Datenordner**
+
+Die Daten liegen getrennt vom Programm unter `%MWG_DATASPACE%\C#_002.02_ClockNotes\`. Ist die Umgebungsvariable
+`MWG_DATASPACE` nicht gesetzt, gilt `D:\Dataspace`. Existiert Laufwerk D: nicht, vorher `MWG_DATASPACE` auf einen
+vorhandenen Ordner setzen (Systemsteuerung › Umgebungsvariablen für dieses Konto), sonst kann die App nichts
+speichern. Beim Update bleibt der Datenordner unberührt, es genügt, den Programmordner zu ersetzen.
+
+**Aktualisieren**
+
+Laufende App beenden, neu bauen (`dotnet publish …`), den Programmordner ersetzen, App starten.
+Die Daten bleiben erhalten.
+
+**Deinstallieren**
+
+1. App beenden (Tray-Symbol › Beenden, oder Rechtsklick › Beenden).
+2. „Mit Windows starten“ in den Einstellungen abwählen. Das entfernt den Eintrag unter
+   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (Wert `ClockNotes`). Alternativ den Wert dort von Hand löschen.
+3. Programmordner löschen und die Verknüpfungen entfernen.
+4. Wer auch die Termine und Einstellungen loswerden will: den Datenordner `C#_002.02_ClockNotes` unter `MWG_DATASPACE`
+   löschen. Darin liegt auch `graph.cache` (verschlüsselte Outlook-Anmeldung). Bei Nutzung des neuen Outlook zusätzlich
+   die App-Registrierung im Azure-Portal löschen, falls sie nicht mehr gebraucht wird.
+
+
 ## Bauen und starten
 
 ```
