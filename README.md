@@ -106,7 +106,29 @@ Ablage unter `%MWG_DATASPACE%\C#_002.02_ClockNotes\` (ohne Variable: `D:\Dataspa
   das neue Outlook / Microsoft 365 eine eigene App-Registrierung (siehe Abschnitt Outlook). Ohne beides läuft ClockNotes
   vollständig, nur ohne Outlook-Termine.
 
-**Schritte**
+**Mit Skript (empfohlen)**
+
+`install.ps1` im Projektordner erledigt Bauen, Kopieren und Verknüpfungen in einem Schritt, ohne Administratorrechte:
+
+```powershell
+.\install.ps1                                   # bauen, nach %LOCALAPPDATA%\Programs\ClockNotes, Startmenü-Verknüpfung
+.\install.ps1 -DesktopShortcut -Autostart -Start  # zusätzlich Desktop-Verknüpfung, Autostart, Programmstart
+.\install.ps1 -Uninstall                         # entfernen (Daten bleiben), mit -RemoveData auch die Daten
+.\install.ps1 -WhatIf                            # nur anzeigen, was passieren würde
+```
+
+Weitere Schalter: `-InstallDir <Pfad>` (anderer Zielordner), `-NoBuild` (vorhandenen Ordner `publish` verwenden),
+`-NoStartMenu`. Das Skript prüft die .NET-9-Desktop-Runtime und das SDK und bricht mit einer Meldung ab, wenn
+etwas fehlt. Es beendet nur Instanzen, die aus dem Installationsordner laufen, löscht einen Zielordner nur, wenn
+er leer ist oder `ClockNotes.exe` enthält, und entfernt nur Verknüpfungen, die auf diese Installation zeigen.
+`-Autostart` setzt den Run-Eintrag und `"Autostart": true` in `settings.json`, damit die App den Eintrag beim Start
+nicht wieder entfernt.
+
+Bei „Skript wird nicht ausgeführt“: einmal `powershell -ExecutionPolicy Bypass -File .\install.ps1` aufrufen.
+
+**Von Hand**
+
+Die Schritte, die das Skript abnimmt:
 
 1. Bauen: `dotnet publish src/ClockNotes -c Release -o publish`
 2. Den Ordner `publish\` an einen festen Ort kopieren, zum Beispiel
