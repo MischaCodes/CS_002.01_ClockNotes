@@ -6,6 +6,7 @@
     <StackPanel Margin="16">
         <CheckBox x:Name="SoundBox" Content="Bei Alarm einen Ton abspielen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
         <CheckBox x:Name="SecondsBox" Content="Sekunden anzeigen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
+        <CheckBox x:Name="TrayBox" Content="Symbol im Infobereich (Tray) anzeigen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
         <CheckBox x:Name="AutostartBox" Content="Mit Windows starten (Autostart)" Foreground="{StaticResource Fg}" Margin="0,0,0,14"/>
 
         <CheckBox x:Name="OutlookBox" Content="Outlook-Termine übernehmen (wahlweise)" Foreground="{StaticResource Fg}"

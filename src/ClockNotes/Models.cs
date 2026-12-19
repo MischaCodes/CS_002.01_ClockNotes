@@ -32,6 +32,12 @@ public class Settings
     /// <summary>Beim Anmelden an Windows automatisch starten.</summary>
     public bool Autostart { get; set; }
 
+    /// <summary>Symbol im Infobereich der Taskleiste (Tray) anzeigen.</summary>
+    public bool ShowTrayIcon { get; set; } = true;
+
+    /// <summary>Fenster ist sichtbar. Ausgeblendet wird es über das Tray-Symbol und kommt bei Alarm zurück.</summary>
+    public bool WindowVisible { get; set; } = true;
+
     /// <summary>Position; ohne Wert sitzt das Fenster rechts oben.</summary>
     public double? Left { get; set; }
     public double? Top { get; set; }

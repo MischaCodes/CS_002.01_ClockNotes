@@ -14,6 +14,7 @@ public partial class OptionsDialog : Window
         SoundBox.IsChecked = settings.PlaySound;
         SecondsBox.IsChecked = settings.ShowSeconds;
         AutostartBox.IsChecked = settings.Autostart;
+        TrayBox.IsChecked = settings.ShowTrayIcon;
         OutlookBox.IsChecked = settings.OutlookEnabled;
         ClassicRadio.IsChecked = settings.OutlookMode != 1;
         GraphRadio.IsChecked = settings.OutlookMode == 1;
@@ -33,6 +34,7 @@ public partial class OptionsDialog : Window
         _settings.PlaySound = SoundBox.IsChecked == true;
         _settings.ShowSeconds = SecondsBox.IsChecked == true;
         _settings.Autostart = AutostartBox.IsChecked == true;
+        _settings.ShowTrayIcon = TrayBox.IsChecked == true;
         if (OutlookBox.IsChecked == true && GraphRadio.IsChecked == true && ClientBox.Text.Trim().Length == 0)
         {
             MessageBox.Show(this, "Für das neue Outlook wird eine Client-ID benötigt (siehe README).", "Einstellungen");

@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private readonly TextBlock[] _digits = new TextBlock[6]; // HH MM SS, je zwei Ziffernfelder
     private readonly TextBlock[] _colons = new TextBlock[2];
     private bool _blink;
+    private System.Windows.Forms.NotifyIcon? _tray;
 
     public MainWindow()
     {
@@ -55,6 +56,12 @@ public partial class MainWindow : Window
         {
             PlaceTopRight();
         }
+        ApplyTray();
+        if (!_settings.WindowVisible && _tray != null)
+        {
+            // Hide() direkt in Loaded wird von WPF beim Anzeigen wieder überschrieben.
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, Hide);
+        }
         Tick();
         _tick.Start();
         if (_settings.OutlookEnabled)
@@ -76,6 +83,7 @@ public partial class MainWindow : Window
     {
         Storage.SaveSettings(_settings);
         Storage.SaveNotes(_notes);
+        _tray?.Dispose(); // sonst bleibt das Symbol bis zum nächsten Mausüberflug stehen
     }
 
     private static bool IsOnScreen(double left, double top) =>
@@ -282,9 +290,18 @@ public partial class MainWindow : Window
         }
         _blink = !_blink;
 
-        if (newAlarm && _settings.PlaySound)
+        if (newAlarm)
         {
-            SystemSounds.Exclamation.Play();
+            if (!IsVisible)
+            {
+                ShowWindow(); // Alarm holt ein ausgeblendetes Fenster zurück
+            }
+            _tray?.ShowBalloonTip(5000, "ClockNotes", string.Join("\n", _views.Where(v => v.IsAlarm).Take(3).Select(v => v.TimeText + " " + v.Text)),
+                System.Windows.Forms.ToolTipIcon.Info);
+            if (_settings.PlaySound)
+            {
+                SystemSounds.Exclamation.Play();
+            }
         }
         // Bei Alarm immer nach vorn, auch wenn „Immer sichtbar“ aus ist.
         Topmost = _settings.AlwaysOnTop || anyAlarm;
@@ -353,6 +370,7 @@ public partial class MainWindow : Window
             }
             _views.Add(view);
         }
+        UpdateTrayText();
         foreach (var stale in _viewById.Keys.Where(k => wanted.All(n => n.Id != k)).ToList())
         {
             _viewById.Remove(stale);
@@ -386,6 +404,7 @@ public partial class MainWindow : Window
         Style2.IsChecked = _settings.ClockStyle == 2;
         Style3.IsChecked = _settings.ClockStyle == 3;
         TopmostItem.IsChecked = _settings.AlwaysOnTop;
+        HideItem.IsEnabled = _tray != null;
         SyncItem.Visibility = _settings.OutlookEnabled ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -423,6 +442,8 @@ public partial class MainWindow : Window
             return;
         }
         Storage.SaveSettings(_settings);
+        Autostart.Apply(_settings.Autostart);
+        ApplyTray();
         UpdateClock(DateTime.Now);
         if (_settings.OutlookEnabled)
         {
@@ -438,6 +459,91 @@ public partial class MainWindow : Window
     private async void Sync_Click(object sender, RoutedEventArgs e) => await SyncOutlookAsync(manual: true);
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void Hide_Click(object sender, RoutedEventArgs e) => HideWindow();
+
+    // ---------- Tray ----------
+
+    private void ApplyTray()
+    {
+        _tray?.Dispose();
+        _tray = null;
+        if (!_settings.ShowTrayIcon)
+        {
+            if (!IsVisible)
+            {
+                ShowWindow(); // ohne Tray-Symbol gäbe es sonst keinen Weg zurück
+            }
+            return;
+        }
+
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        menu.Items.Add("Anzeigen / Ausblenden", null, (_, _) => ToggleVisible());
+        menu.Items.Add("Termin hinzufügen …", null, (_, _) => { ShowWindow(); AddNote_Click(this, new RoutedEventArgs()); });
+        menu.Items.Add("Einstellungen …", null, (_, _) => { ShowWindow(); Options_Click(this, new RoutedEventArgs()); });
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+        menu.Items.Add("Beenden", null, (_, _) => Close());
+
+        System.Drawing.Icon icon;
+        try
+        {
+            icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? System.Drawing.SystemIcons.Application;
+        }
+        catch (Exception)
+        {
+            icon = System.Drawing.SystemIcons.Application;
+        }
+        _tray = new System.Windows.Forms.NotifyIcon { Icon = icon, Text = "ClockNotes", ContextMenuStrip = menu, Visible = true };
+        _tray.MouseClick += (_, e) =>
+        {
+            if (e.Button == System.Windows.Forms.MouseButtons.Left)
+            {
+                ToggleVisible();
+            }
+        };
+        UpdateTrayText();
+    }
+
+    private void UpdateTrayText()
+    {
+        if (_tray is null)
+        {
+            return;
+        }
+        var next = _views.FirstOrDefault();
+        var text = next is null ? "ClockNotes" : "ClockNotes: " + next.TimeText + " " + next.Text;
+        _tray.Text = text.Length > 63 ? text[..62] + "…" : text; // NotifyIcon erlaubt höchstens 63 Zeichen
+    }
+
+    private void ToggleVisible()
+    {
+        if (IsVisible)
+        {
+            HideWindow();
+        }
+        else
+        {
+            ShowWindow();
+        }
+    }
+
+    private void HideWindow()
+    {
+        if (_tray is null)
+        {
+            return;
+        }
+        Hide();
+        _settings.WindowVisible = false;
+        Storage.SaveSettings(_settings);
+    }
+
+    private void ShowWindow()
+    {
+        Show();
+        _settings.WindowVisible = true;
+        Storage.SaveSettings(_settings);
+    }
 
     // ---------- Outlook (wahlweise) ----------
 

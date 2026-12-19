@@ -16,7 +16,19 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
   trotzdem kurz nach vorn.
 - **Position rechts oben**: setzt die Position zurück. Sonst ist das Fenster per Ziehen frei verschiebbar.
 - **Einstellungen …**: Ton, Sekunden, Autostart und die Outlook-Anbindung.
+- **Ausblenden (Tray)**: blendet das Fenster aus. Das Programm läuft weiter, Alarme kommen trotzdem.
 - **Beenden** schließt das Programm.
+
+## Tray-Symbol
+
+Ein Symbol im Infobereich der Taskleiste (unten rechts, evtl. hinter dem Pfeil „Ausgeblendete Symbole“).
+
+- Linksklick blendet das Fenster ein oder aus. Der Tooltip zeigt den nächsten Termin.
+- Rechtsklick: Anzeigen / Ausblenden, Termin hinzufügen, Einstellungen, Beenden.
+- Bei einem fälligen Termin kommt ein ausgeblendetes Fenster zurück, zusätzlich erscheint eine Sprechblase.
+- Ein- und ausblenden in den Einstellungen („Symbol im Infobereich anzeigen“) oder über `ShowTrayIcon` in `settings.json`.
+  Ohne Tray-Symbol gibt es kein Ausblenden, das Fenster ist dann immer sichtbar.
+- Ob das Fenster ausgeblendet ist, merkt sich `WindowVisible` für den nächsten Start.
 
 Angezeigt werden die nächsten 8 offenen Termine.
 
@@ -57,7 +69,7 @@ bei `false` wird er entfernt. Standard: aus.
 
 ## Voreinstellungen
 
-Digitaluhr, rechts oben, immer sichtbar, Sekunden an, Ton an, Autostart aus, Outlook aus
+Digitaluhr, rechts oben, immer sichtbar, Sekunden an, Ton an, Tray-Symbol an, Autostart aus, Outlook aus
 (klassisch, 2 Tage, 5 Minuten Vorlauf).
 Die Datei `settings.json` entsteht beim ersten Start mit diesen Werten.
 
@@ -79,4 +91,4 @@ publish\ClockNotes.exe
 
 ## Offen
 
-Tray-Symbol, Terminserien, Tests.
+Terminserien, Tests.
