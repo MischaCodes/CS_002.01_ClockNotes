@@ -10,30 +10,55 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
   oder `TT.MM. HH:mm Text` bzw. `TT.MM.JJJJ HH:mm Text`. Beispiel: `14:30 Zahnarzt anrufen`.
 - **Quittieren**: Klick auf die blinkende Zeile (oder Rechtsklick › Quittieren). Danach verschwindet der Termin.
 - Rechtsklick auf eine Zeile: Quittieren oder Löschen.
-- **Uhr**: Digital, Digital groß mit Datum, Analog klassisch, Analog schlicht.
+- **Uhr**: Digital, Digital groß mit Datum, Analog klassisch, Analog schlicht. Bei der Digitaluhr haben
+  Stunden, Minuten und Sekunden feste Felder, die Anzeige springt nicht.
 - **Immer sichtbar**: an = liegt über allen Fenstern, aus = normales Fenster. Bei einem Alarm kommt es
   trotzdem kurz nach vorn.
 - **Position rechts oben**: setzt die Position zurück. Sonst ist das Fenster per Ziehen frei verschiebbar.
-- **Einstellungen …**: Ton, Sekunden und die Outlook-Anbindung.
+- **Einstellungen …**: Ton, Sekunden, Autostart und die Outlook-Anbindung.
 - **Beenden** schließt das Programm.
 
 Angezeigt werden die nächsten 8 offenen Termine.
 
 ## Outlook (wahlweise)
 
-Standardmäßig aus. In den Einstellungen einschalten. Das Programm liest dann den Standardkalender des
-**klassischen** Outlook (COM) und übernimmt die Termine der nächsten Tage. Das neue Outlook hat diese
-Schnittstelle nicht.
+Standardmäßig aus. Unter „Einstellungen …“ einschalten und die Variante wählen. Beide Varianten liefern
+dieselben Termine. Tage im Voraus (Standard 2) und Vorlauf in Minuten (Standard 5) gelten für beide:
+so früh blinkt ein Outlook-Termin vor Beginn.
 
-- Tage im Voraus (Standard 2) und Vorlauf in Minuten (Standard 5): so früh blinkt ein Outlook-Termin vor Beginn.
-- Abgleich beim Start, alle 5 Minuten und über „Outlook jetzt abgleichen“.
+**Klassisches Outlook** (auf dem PC installiert): liest den Standardkalender per COM. Keine Anmeldung nötig.
+
+**Neues Outlook / Microsoft 365 / Outlook.com**: Das neue Outlook hat keine COM-Schnittstelle. Der Abgleich
+läuft über Microsoft Graph und braucht eine eigene App-Registrierung (einmalig, kostenlos):
+
+1. Im Azure-Portal unter „Microsoft Entra ID › App-Registrierungen“ eine neue Registrierung anlegen.
+   Kontotypen: „Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten“.
+2. Plattform „Mobil- und Desktopanwendungen“ hinzufügen, Umleitungs-URI `http://localhost`.
+   Unter „Authentifizierung“ „Öffentliche Clientflows zulassen“ auf Ja setzen.
+3. Unter „API-Berechtigungen“ Microsoft Graph, delegiert, `Calendars.Read` hinzufügen.
+4. Die „Anwendungs-(Client-)ID“ in den Einstellungen eintragen. Mandant (`GraphTenant` in `settings.json`)
+   bleibt `common`, bei Bedarf `organizations`, `consumers` oder eine Mandanten-ID.
+
+Die erste Anmeldung öffnet den Browser über „Outlook jetzt abgleichen“. Danach hält ein verschlüsselter
+Token-Cache (`graph.cache`, nur für Ihren Windows-Benutzer lesbar) die Anmeldung.
+
+Abgleich beim Start, alle 5 Minuten und über „Outlook jetzt abgleichen“.
+
 - Bereits vergangene Termine blinken nicht nachträglich. Ganztägige Termine werden übersprungen.
 - In Outlook gelöschte Termine verschwinden hier beim nächsten Abgleich. Quittierte Termine kommen nicht wieder.
-- Die Outlook-Anbindung ist noch nicht gegen ein echtes Outlook getestet.
+- Beide Anbindungen sind noch nicht gegen ein echtes Outlook beziehungsweise Konto getestet.
+
+## Autostart
+
+In den Einstellungen „Mit Windows starten“ ankreuzen oder in `settings.json` `"Autostart": true` setzen.
+Das Programm trägt sich dazu im Run-Schlüssel des aktuellen Benutzers ein (`HKCU\...\Run`, keine
+Administratorrechte nötig). Bei jedem Start wird der Eintrag mit dem aktuellen Pfad abgeglichen, und
+bei `false` wird er entfernt. Standard: aus.
 
 ## Voreinstellungen
 
-Digitaluhr, rechts oben, immer sichtbar, Sekunden an, Ton an, Outlook aus (2 Tage, 5 Minuten Vorlauf).
+Digitaluhr, rechts oben, immer sichtbar, Sekunden an, Ton an, Autostart aus, Outlook aus
+(klassisch, 2 Tage, 5 Minuten Vorlauf).
 Die Datei `settings.json` entsteht beim ersten Start mit diesen Werten.
 
 ## Daten
@@ -42,6 +67,7 @@ Ablage unter `%MWG_DATASPACE%\C#_002.02_ClockNotes\` (ohne Variable: `D:\Dataspa
 
 - `notes.json`: die Termine (quittierte werden nach 2 Tagen entfernt)
 - `settings.json`: Einstellungen und Position
+- `graph.cache`: verschlüsselte Anmeldung für das neue Outlook (nur wenn genutzt)
 
 ## Bauen und starten
 
@@ -53,4 +79,4 @@ publish\ClockNotes.exe
 
 ## Offen
 
-Autostart mit Windows, Tray-Symbol, Terminserien, Tests.
+Tray-Symbol, Terminserien, Tests.

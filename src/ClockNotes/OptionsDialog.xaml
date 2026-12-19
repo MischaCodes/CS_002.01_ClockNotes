@@ -5,12 +5,21 @@
         ResizeMode="NoResize" Background="{StaticResource Bg}" ShowInTaskbar="False" Topmost="True">
     <StackPanel Margin="16">
         <CheckBox x:Name="SoundBox" Content="Bei Alarm einen Ton abspielen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
-        <CheckBox x:Name="SecondsBox" Content="Sekunden anzeigen" Foreground="{StaticResource Fg}" Margin="0,0,0,14"/>
+        <CheckBox x:Name="SecondsBox" Content="Sekunden anzeigen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
+        <CheckBox x:Name="AutostartBox" Content="Mit Windows starten (Autostart)" Foreground="{StaticResource Fg}" Margin="0,0,0,14"/>
 
         <CheckBox x:Name="OutlookBox" Content="Outlook-Termine übernehmen (wahlweise)" Foreground="{StaticResource Fg}"
                   FontWeight="SemiBold" Margin="0,0,0,4"/>
-        <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="20,0,0,8"
-                   Text="Liest den Standardkalender des klassischen Outlook. Das neue Outlook wird nicht unterstützt."/>
+        <StackPanel Margin="20,0,0,8">
+            <RadioButton x:Name="ClassicRadio" Content="Klassisches Outlook (auf diesem PC installiert)"
+                         GroupName="mode" Foreground="{StaticResource Fg}" Margin="0,2"/>
+            <RadioButton x:Name="GraphRadio" Content="Neues Outlook / Microsoft 365 (Microsoft Graph, Anmeldung im Browser)"
+                         GroupName="mode" Foreground="{StaticResource Fg}" Margin="0,2"/>
+            <StackPanel Orientation="Horizontal" Margin="20,4,0,0" IsEnabled="{Binding IsChecked, ElementName=GraphRadio}">
+                <TextBlock Text="Client-ID" Foreground="{StaticResource Fg}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox x:Name="ClientBox" Width="250" Padding="4"/>
+            </StackPanel>
+        </StackPanel>
         <Grid Margin="20,0,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>

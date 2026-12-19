@@ -24,12 +24,15 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _syncTimer = new() { Interval = TimeSpan.FromMinutes(5) };
 
     private Line? _hourHand, _minuteHand, _secondHand;
+    private readonly TextBlock[] _digits = new TextBlock[6]; // HH MM SS, je zwei Ziffernfelder
+    private readonly TextBlock[] _colons = new TextBlock[2];
     private bool _blink;
 
     public MainWindow()
     {
         InitializeComponent();
         _notes.RemoveAll(n => n.Done && n.Time < DateTime.Now.AddDays(-2));
+        Autostart.Apply(_settings.Autostart);
         Storage.SaveSettings(_settings); // legt beim ersten Start die Voreinstellungen an
         NotesList.ItemsSource = _views;
         BuildClock();
@@ -107,10 +110,9 @@ public partial class MainWindow : Window
     {
         DigitalPanel.Visibility = IsAnalog ? Visibility.Collapsed : Visibility.Visible;
         AnalogCanvas.Visibility = IsAnalog ? Visibility.Visible : Visibility.Collapsed;
-        TimeText.FontSize = _settings.ClockStyle == 1 ? 54 : 40;
-        DateText.Visibility = Visibility.Visible;
         if (!IsAnalog)
         {
+            BuildDigits(_settings.ClockStyle == 1 ? 54 : 40);
             return;
         }
 
@@ -164,6 +166,51 @@ public partial class MainWindow : Window
         AnalogCanvas.Children.Add(hub);
     }
 
+    /// <summary>
+    /// Baut Stunden, Minuten und Sekunden als eigene Felder mit festen Ziffernbreiten,
+    /// damit die Anzeige beim Zählen nicht springt.
+    /// </summary>
+    private void BuildDigits(double fontSize)
+    {
+        var typeface = new Typeface(FontFamily, FontStyles.Normal, FontWeights.Light, FontStretches.Normal);
+        var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        double Measure(string s) => new FormattedText(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            typeface, fontSize, Brushes.White, dpi).WidthIncludingTrailingWhitespace;
+
+        var cell = Enumerable.Range(0, 10).Max(d => Measure(d.ToString())) + 1;
+        var colon = Measure(":") + 2;
+
+        TimeRow.Children.Clear();
+        for (var field = 0; field < 3; field++)
+        {
+            if (field > 0)
+            {
+                _colons[field - 1] = Digit(":", colon, fontSize);
+                TimeRow.Children.Add(_colons[field - 1]);
+            }
+            for (var i = 0; i < 2; i++)
+            {
+                _digits[field * 2 + i] = Digit("0", cell, fontSize);
+                TimeRow.Children.Add(_digits[field * 2 + i]);
+            }
+        }
+    }
+
+    private static TextBlock Digit(string text, double width, double fontSize) => new()
+    {
+        Text = text, Width = width, FontSize = fontSize, FontWeight = FontWeights.Light,
+        TextAlignment = TextAlignment.Center, Foreground = (Brush)Application.Current.Resources["Fg"],
+    };
+
+    private static void SetDigit(TextBlock box, char c)
+    {
+        var s = c.ToString();
+        if (box.Text != s)
+        {
+            box.Text = s;
+        }
+    }
+
     private Line Hand(double length, double thickness, Brush brush)
     {
         var line = new Line
@@ -190,7 +237,13 @@ public partial class MainWindow : Window
             }
             return;
         }
-        TimeText.Text = now.ToString(_settings.ShowSeconds ? "HH:mm:ss" : "HH:mm", culture);
+        var hhmmss = now.ToString("HHmmss", CultureInfo.InvariantCulture);
+        for (var i = 0; i < 6; i++)
+        {
+            SetDigit(_digits[i], hhmmss[i]);
+        }
+        var seconds = _settings.ShowSeconds ? Visibility.Visible : Visibility.Collapsed;
+        _digits[4].Visibility = _digits[5].Visibility = _colons[1].Visibility = seconds;
         DateText.Text = _settings.ClockStyle == 1
             ? now.ToString("dddd, d. MMMM yyyy", culture)
             : now.ToString("ddd dd.MM.", culture);
@@ -394,7 +447,7 @@ public partial class MainWindow : Window
         {
             return;
         }
-        var (items, error) = await OutlookSync.FetchAsync(_settings.OutlookDays);
+        var (items, error) = await OutlookSync.FetchAsync(_settings, interactive: manual);
         if (error != null)
         {
             if (manual)

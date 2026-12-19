@@ -29,6 +29,9 @@ public class Settings
 
     public bool ShowSeconds { get; set; } = true;
 
+    /// <summary>Beim Anmelden an Windows automatisch starten.</summary>
+    public bool Autostart { get; set; }
+
     /// <summary>Position; ohne Wert sitzt das Fenster rechts oben.</summary>
     public double? Left { get; set; }
     public double? Top { get; set; }
@@ -37,6 +40,15 @@ public class Settings
     public bool PlaySound { get; set; } = true;
 
     public bool OutlookEnabled { get; set; }
+
+    /// <summary>0 = klassisches Outlook (COM), 1 = neues Outlook / Microsoft 365 (Microsoft Graph).</summary>
+    public int OutlookMode { get; set; }
+
+    /// <summary>Anwendungs-ID (Client-ID) der eigenen App-Registrierung für Microsoft Graph.</summary>
+    public string GraphClientId { get; set; } = "";
+
+    /// <summary>Mandant: "common" (Standard), "organizations", "consumers" oder eine Mandanten-ID.</summary>
+    public string GraphTenant { get; set; } = "common";
 
     /// <summary>Wie viele Tage im Voraus Termine aus Outlook geholt werden.</summary>
     public int OutlookDays { get; set; } = 2;

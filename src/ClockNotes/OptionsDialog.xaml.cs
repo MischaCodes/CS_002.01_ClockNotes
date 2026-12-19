@@ -13,7 +13,11 @@ public partial class OptionsDialog : Window
         _settings = settings;
         SoundBox.IsChecked = settings.PlaySound;
         SecondsBox.IsChecked = settings.ShowSeconds;
+        AutostartBox.IsChecked = settings.Autostart;
         OutlookBox.IsChecked = settings.OutlookEnabled;
+        ClassicRadio.IsChecked = settings.OutlookMode != 1;
+        GraphRadio.IsChecked = settings.OutlookMode == 1;
+        ClientBox.Text = settings.GraphClientId;
         DaysBox.Text = settings.OutlookDays.ToString();
         LeadBox.Text = settings.OutlookLeadMinutes.ToString();
     }
@@ -28,7 +32,15 @@ public partial class OptionsDialog : Window
         }
         _settings.PlaySound = SoundBox.IsChecked == true;
         _settings.ShowSeconds = SecondsBox.IsChecked == true;
+        _settings.Autostart = AutostartBox.IsChecked == true;
+        if (OutlookBox.IsChecked == true && GraphRadio.IsChecked == true && ClientBox.Text.Trim().Length == 0)
+        {
+            MessageBox.Show(this, "Für das neue Outlook wird eine Client-ID benötigt (siehe README).", "Einstellungen");
+            return;
+        }
         _settings.OutlookEnabled = OutlookBox.IsChecked == true;
+        _settings.OutlookMode = GraphRadio.IsChecked == true ? 1 : 0;
+        _settings.GraphClientId = ClientBox.Text.Trim();
         _settings.OutlookDays = days;
         _settings.OutlookLeadMinutes = lead;
         DialogResult = true;

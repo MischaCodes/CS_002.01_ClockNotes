@@ -28,8 +28,8 @@
         <StackPanel>
             <Grid HorizontalAlignment="Center">
                 <StackPanel x:Name="DigitalPanel" HorizontalAlignment="Center">
-                    <TextBlock x:Name="TimeText" Foreground="{StaticResource Fg}" FontSize="40" FontWeight="Light"
-                               HorizontalAlignment="Center" Effect="{StaticResource TextShadow}"/>
+                    <StackPanel x:Name="TimeRow" Orientation="Horizontal" HorizontalAlignment="Center"
+                                Effect="{StaticResource TextShadow}"/>
                     <TextBlock x:Name="DateText" Foreground="{StaticResource Muted}" FontSize="13"
                                HorizontalAlignment="Center" Effect="{StaticResource TextShadow}"/>
                 </StackPanel>

@@ -14,7 +14,13 @@ public static class OutlookSync
 {
     private const int FolderCalendar = 9;
 
-    public static Task<(List<OutlookItem> Items, string? Error)> FetchAsync(int days)
+    /// <summary>Holt die Termine je nach Einstellung aus dem klassischen oder dem neuen Outlook.</summary>
+    public static Task<(List<OutlookItem> Items, string? Error)> FetchAsync(Settings settings, bool interactive) =>
+        settings.OutlookMode == 1
+            ? GraphSync.FetchAsync(settings.GraphClientId, settings.GraphTenant, settings.OutlookDays, interactive)
+            : FetchClassicAsync(settings.OutlookDays);
+
+    private static Task<(List<OutlookItem> Items, string? Error)> FetchClassicAsync(int days)
     {
         var tcs = new TaskCompletionSource<(List<OutlookItem>, string?)>();
         var thread = new Thread(() =>
