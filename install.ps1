@@ -12,7 +12,7 @@
     Installieren: baut die Release-Version (dotnet publish), kopiert sie nach
     %LOCALAPPDATA%\Programs\ClockNotes, legt eine Startmenue-Verknuepfung an und startet auf Wunsch.
     Deinstallieren (-Uninstall): beendet das Programm und entfernt Programmordner, Verknuepfungen
-    und Autostart. Die Daten (C#_002.02_ClockNotes) bleiben erhalten, ausser mit -RemoveData.
+    und Autostart. Die Daten (CS_002.02_ClockNotes) bleiben erhalten, ausser mit -RemoveData.
     Mit -WhatIf wird nur angezeigt, was passieren wuerde.
 
 .EXAMPLE
@@ -47,7 +47,7 @@ $ErrorActionPreference = 'Stop'
 $App      = 'ClockNotes'
 $Exe      = 'ClockNotes.exe'
 $Project  = 'src\ClockNotes\ClockNotes.csproj'
-$DataName = 'C#_002.02_ClockNotes'
+$DataName = 'CS_002.02_ClockNotes'
 $Root     = $PSScriptRoot
 $InstallDir = [IO.Path]::GetFullPath($InstallDir)
 

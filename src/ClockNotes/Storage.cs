@@ -6,7 +6,7 @@ namespace ClockNotes;
 /// <summary>Speichert Notizen und Einstellungen als JSON im Datenordner (MWG_DATASPACE).</summary>
 public static class Storage
 {
-    private const string ProjectName = "C#_002.02_ClockNotes";
+    private const string ProjectName = "CS_002.02_ClockNotes";
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static string DataDir
