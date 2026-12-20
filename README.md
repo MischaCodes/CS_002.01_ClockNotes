@@ -1,4 +1,4 @@
-# CS_002.02_ClockNotes
+# CS_002.01_ClockNotes
 
 Kleine Uhr für den Desktop mit Termin-Notizen als Einzeiler. WPF, C# 13, .NET 9, nur Windows.
 Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie quittiert werden.
@@ -98,7 +98,7 @@ Die Datei `settings.json` entsteht beim ersten Start mit diesen Werten.
 
 ## Daten
 
-Ablage unter `%MWG_DATASPACE%\CS_002.02_ClockNotes\` (ohne Variable: `D:\Dataspace\CS_002.02_ClockNotes\`):
+Ablage unter `%MWG_DATASPACE%\CS_002.01_ClockNotes\` (ohne Variable: `D:\Dataspace\CS_002.01_ClockNotes\`):
 
 - `notes.json`: die Termine (quittierte werden nach 2 Tagen entfernt). Serien tragen `Repeat` (`None`, `Daily`,
   `Weekdays`, `Weekly`, `Monthly`, `Yearly`) und `Anchor` (erster Termin der Serie); `Time` ist immer der nächste Termin.
@@ -169,7 +169,7 @@ Die Schritte, die das Skript abnimmt:
 
 **Datenordner**
 
-Die Daten liegen getrennt vom Programm unter `%MWG_DATASPACE%\CS_002.02_ClockNotes\`. Ist die Umgebungsvariable
+Die Daten liegen getrennt vom Programm unter `%MWG_DATASPACE%\CS_002.01_ClockNotes\`. Ist die Umgebungsvariable
 `MWG_DATASPACE` nicht gesetzt, gilt `D:\Dataspace`. Existiert Laufwerk D: nicht, vorher `MWG_DATASPACE` auf einen
 vorhandenen Ordner setzen (Systemsteuerung › Umgebungsvariablen für dieses Konto), sonst kann die App nichts
 speichern. Beim Update bleibt der Datenordner unberührt, es genügt, den Programmordner zu ersetzen.
@@ -185,7 +185,7 @@ Die Daten bleiben erhalten.
 2. „Mit Windows starten“ in den Einstellungen abwählen. Das entfernt den Eintrag unter
    `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (Wert `ClockNotes`). Alternativ den Wert dort von Hand löschen.
 3. Programmordner löschen und die Verknüpfungen entfernen.
-4. Wer auch die Termine und Einstellungen loswerden will: den Datenordner `CS_002.02_ClockNotes` unter `MWG_DATASPACE`
+4. Wer auch die Termine und Einstellungen loswerden will: den Datenordner `CS_002.01_ClockNotes` unter `MWG_DATASPACE`
    löschen. Darin liegt auch `graph.cache` (verschlüsselte Outlook-Anmeldung). Bei Nutzung des neuen Outlook zusätzlich
    die App-Registrierung im Azure-Portal löschen, falls sie nicht mehr gebraucht wird.
 
@@ -217,7 +217,7 @@ das Symbol ausdrücklich ein, damit Windows nicht ein altes aus seinem Symbolcac
 
 ## Quelltext
 
-GitHub: `MischaCodes/CS_002.02_ClockNotes` (Zweig `main`).
+GitHub: `MischaCodes/CS_002.01_ClockNotes` (Zweig `main`).
 
 ## Offen
 

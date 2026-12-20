@@ -10,7 +10,7 @@ namespace ClockNotes;
 public partial class App : Application
 {
     /// <summary>Eindeutiger Name der Einzelinstanz-Sperre.</summary>
-    private const string InstanceName = "CS_002.02_ClockNotes";
+    private const string InstanceName = "CS_002.01_ClockNotes";
 
     /// <summary>Hält die Sperre, solange das Programm läuft.</summary>
     private SingleInstance? _single;

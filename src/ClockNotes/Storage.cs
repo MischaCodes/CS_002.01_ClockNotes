@@ -7,12 +7,12 @@ namespace ClockNotes;
 public static class Storage
 {
     /// <summary>Name des Projektordners im Datenbereich. Daten liegen getrennt vom Programm, damit eine Neuinstallation sie nicht löscht.</summary>
-    private const string ProjectName = "CS_002.02_ClockNotes";
+    private const string ProjectName = "CS_002.01_ClockNotes";
     /// <summary>JSON-Einstellungen: eingerückt, damit die Dateien von Hand lesbar und prüfbar bleiben.</summary>
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     /// <summary>
-    /// Datenordner: %MWG_DATASPACE%\CS_002.02_ClockNotes. Ist die Umgebungsvariable nicht gesetzt, gilt D:\Dataspace.
+    /// Datenordner: %MWG_DATASPACE%\CS_002.01_ClockNotes. Ist die Umgebungsvariable nicht gesetzt, gilt D:\Dataspace.
     /// </summary>
     public static string DataDir
     {
