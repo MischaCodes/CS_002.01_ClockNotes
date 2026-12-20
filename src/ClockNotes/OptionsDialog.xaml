@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Einstellungen" Width="400" SizeToContent="Height" WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize" Background="{StaticResource Bg}" ShowInTaskbar="False" Topmost="True">
+    <!-- Einstellungsdialog: allgemeine Optionen oben, wahlweise Outlook-Anbindung darunter. -->
     <StackPanel Margin="16">
         <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
@@ -14,11 +15,13 @@
                        ToolTip="Gilt für alle Einträge, auch Serien und Outlook-Termine. Ab diesem Zeitpunkt blinkt die Zeile und der Ton läuft."/>
             <TextBox x:Name="LeadBox" Grid.Column="1" Padding="4" Margin="8,0,0,0"/>
         </Grid>
+        <!-- Allgemeine Optionen: Ton, Sekunden, Tray-Symbol, Autostart. -->
         <CheckBox x:Name="SoundBox" Content="Bei Alarm einen Ton abspielen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
         <CheckBox x:Name="SecondsBox" Content="Sekunden anzeigen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
         <CheckBox x:Name="TrayBox" Content="Symbol im Infobereich (Tray) anzeigen" Foreground="{StaticResource Fg}" Margin="0,0,0,6"/>
         <CheckBox x:Name="AutostartBox" Content="Mit Windows starten (Autostart)" Foreground="{StaticResource Fg}" Margin="0,0,0,14"/>
 
+        <!-- Outlook-Anbindung: klassisches Outlook (COM) oder neues Outlook / Microsoft 365 (Graph). -->
         <CheckBox x:Name="OutlookBox" Content="Outlook-Termine übernehmen (wahlweise)" Foreground="{StaticResource Fg}"
                   FontWeight="SemiBold" Margin="0,0,0,4"/>
         <StackPanel Margin="20,0,0,8">
@@ -26,6 +29,7 @@
                          GroupName="mode" Foreground="{StaticResource Fg}" Margin="0,2"/>
             <RadioButton x:Name="GraphRadio" Content="Neues Outlook / Microsoft 365 (Microsoft Graph, Anmeldung im Browser)"
                          GroupName="mode" Foreground="{StaticResource Fg}" Margin="0,2"/>
+            <!-- Die Client-ID ist nur bedienbar, wenn „Neues Outlook“ gewählt ist. -->
             <StackPanel Orientation="Horizontal" Margin="20,4,0,0" IsEnabled="{Binding IsChecked, ElementName=GraphRadio}">
                 <TextBlock Text="Client-ID" Foreground="{StaticResource Fg}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <TextBox x:Name="ClientBox" Width="250" Padding="4"/>
@@ -40,6 +44,7 @@
             <TextBox x:Name="DaysBox" Grid.Column="1" Padding="4" Margin="0,2"/>
         </Grid>
 
+        <!-- IsDefault: Eingabetaste = OK; IsCancel: Esc = Abbrechen (schließt den Dialog ohne Übernahme). -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button Content="OK" IsDefault="True" Style="{StaticResource FlatButton}" Width="80" Click="Ok_Click"/>
             <Button Content="Abbrechen" IsCancel="True" Style="{StaticResource FlatButton}" Width="80"/>

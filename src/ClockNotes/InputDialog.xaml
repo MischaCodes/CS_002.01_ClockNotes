@@ -3,9 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Width="440" SizeToContent="Height" WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize" Background="{StaticResource Bg}" ShowInTaskbar="False" Topmost="True">
+    <!-- Kleiner Dialog: Fragetext, ein Eingabefeld, OK und Abbrechen. Titel und Text setzt der Code. -->
     <StackPanel Margin="16">
         <TextBlock x:Name="Prompt" Foreground="{StaticResource Fg}" Margin="0,0,0,8" TextWrapping="Wrap"/>
         <TextBox x:Name="Input" Padding="6" FontSize="14"/>
+        <!-- IsDefault: Eingabetaste = OK; IsCancel: Esc = Abbrechen. -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button Content="OK" IsDefault="True" Style="{StaticResource FlatButton}" Width="80" Click="Ok_Click"/>
             <Button Content="Abbrechen" IsCancel="True" Style="{StaticResource FlatButton}" Width="80"/>

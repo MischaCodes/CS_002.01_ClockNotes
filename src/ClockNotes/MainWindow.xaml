@@ -4,9 +4,11 @@
         Title="ClockNotes" SizeToContent="WidthAndHeight" WindowStyle="None" AllowsTransparency="True"
         Background="Transparent" ShowInTaskbar="False" ResizeMode="NoResize" Topmost="True"
         Loaded="Window_Loaded" SizeChanged="Window_SizeChanged" Closing="Window_Closing">
+    <!-- Rahmenloses, durchsichtiges Fenster: Die abgerundete Fläche (Root) ist der sichtbare Hintergrund und zugleich die Griffstelle zum Verschieben. -->
     <Border x:Name="Root" CornerRadius="12" Background="#B0141C26" Padding="12" MinWidth="240" MaxWidth="340"
             MouseLeftButtonDown="Root_MouseLeftButtonDown">
         <Border.ContextMenu>
+            <!-- Hauptmenü (rechte Maustaste auf das Fenster). Der Tag der Stil-Einträge ist die Nummer des Uhrstils. -->
             <ContextMenu x:Name="MainMenu" Opened="MainMenu_Opened">
                 <MenuItem Header="Termin hinzufügen …" Click="AddNote_Click"/>
                 <Separator/>
@@ -19,6 +21,7 @@
                     <MenuItem x:Name="Style4" Header="Analog 3D" Tag="4" Click="Style_Click"/>
                     <MenuItem x:Name="Style5" Header="Digital 3D" Tag="5" Click="Style_Click"/>
                 </MenuItem>
+                <!-- Fenster-Optionen: immer im Vordergrund, Position zurücksetzen, ausblenden (nur mit Tray-Symbol). -->
                 <MenuItem x:Name="TopmostItem" Header="Immer sichtbar" IsCheckable="True" Click="Topmost_Click"/>
                 <MenuItem Header="Position rechts oben" Click="ResetPosition_Click"/>
                 <MenuItem x:Name="HideItem" Header="Ausblenden (Tray)" Click="Hide_Click"/>
@@ -30,6 +33,7 @@
             </ContextMenu>
         </Border.ContextMenu>
         <StackPanel>
+            <!-- Uhrbereich: Je nach Stil ist das digitale Feld, die 2D-Zeichenfläche oder (zur Laufzeit hinzugefügt) eine 3D-Ansicht sichtbar. -->
             <Grid x:Name="ClockGrid" HorizontalAlignment="Center">
                 <StackPanel x:Name="DigitalPanel" HorizontalAlignment="Center">
                     <StackPanel x:Name="TimeRow" Orientation="Horizontal" HorizontalAlignment="Center"
@@ -39,12 +43,14 @@
                 </StackPanel>
                 <Canvas x:Name="AnalogCanvas" Width="150" Height="150" Visibility="Collapsed"/>
             </Grid>
+            <!-- Liste der nächsten Termine; jede Zeile zeigt Uhrzeit und Text. Die Hintergrundfarbe (RowBrush) ergibt das Blinken bei Alarm. -->
             <ItemsControl x:Name="NotesList" Margin="0,10,0,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border Background="{Binding RowBrush}" CornerRadius="4" Padding="6,3" Margin="0,1"
                                 ToolTip="{Binding Hint}" MouseLeftButtonDown="Note_MouseLeftButtonDown">
                             <Border.ContextMenu>
+                                <!-- Kontextmenü einer Terminzeile. -->
                                 <ContextMenu>
                                     <MenuItem x:Name="EditItem" Header="Bearbeiten …" Click="NoteEdit_Click"/>
                                     <MenuItem Header="Quittieren" Click="NoteAck_Click"/>
@@ -58,6 +64,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource Muted}" FontWeight="SemiBold"
                                            Margin="0,0,8,0" Effect="{StaticResource TextShadow}"/>
+                                <!-- Tag "ack": Nur ein Klick auf diesen Text quittiert den Alarm (siehe Note_MouseLeftButtonDown). -->
                                 <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{StaticResource Fg}" Tag="ack"
                                            HorizontalAlignment="Left" Background="Transparent" TextTrimming="CharacterEllipsis" Effect="{StaticResource TextShadow}"/>
                             </Grid>
