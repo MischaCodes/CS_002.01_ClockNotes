@@ -1,10 +1,11 @@
 <Window x:Class="ClockNotes.MainWindow"
-        Icon="/app.ico"
+        Icon="/ClockNotes;component/app.ico"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ClockNotes" SizeToContent="WidthAndHeight" WindowStyle="None" AllowsTransparency="True"
-        Background="Transparent" ShowInTaskbar="False" ResizeMode="NoResize" Topmost="True"
+        Background="Transparent" ShowInTaskbar="True" ResizeMode="NoResize" Topmost="True"
         Loaded="Window_Loaded" SizeChanged="Window_SizeChanged" Closing="Window_Closing">
+    <!-- ShowInTaskbar="True": Das Programm erscheint mit seinem Symbol in der Taskleiste, solange das Fenster sichtbar ist (ausgeblendet bleibt nur das Tray-Symbol). -->
     <!-- Rahmenloses, durchsichtiges Fenster: Die abgerundete Fläche (Root) ist der sichtbare Hintergrund und zugleich die Griffstelle zum Verschieben. -->
     <Border x:Name="Root" CornerRadius="12" Background="#B0141C26" Padding="12" MinWidth="240" MaxWidth="340"
             MouseLeftButtonDown="Root_MouseLeftButtonDown">

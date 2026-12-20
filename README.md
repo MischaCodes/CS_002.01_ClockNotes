@@ -46,6 +46,8 @@ Instanz ein – auch wenn es im Tray versteckt ist – und beendet sich sofort. 
 
 Ein Symbol im Infobereich der Taskleiste (unten rechts, evtl. hinter dem Pfeil „Ausgeblendete Symbole“).
 
+Zusätzlich erscheint ClockNotes mit seinem Symbol als Schaltfläche in der Taskleiste, solange das Fenster sichtbar ist; ausgeblendet bleibt nur das Tray-Symbol.
+
 - Linksklick blendet das Fenster ein oder aus. Der Tooltip zeigt den nächsten Termin.
 - Rechtsklick: Anzeigen / Ausblenden, Termin hinzufügen, Einstellungen, Beenden.
 - Bei einem fälligen Termin kommt ein ausgeblendetes Fenster zurück, zusätzlich erscheint eine Sprechblase.
