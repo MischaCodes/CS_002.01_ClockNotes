@@ -1,3 +1,6 @@
+// Hauptfenster von ClockNotes: zeigt die Uhr und die Liste der nächsten Termine, löst Alarme aus (Blinken, Ton,
+// Tray-Hinweis) und verwaltet das Tray-Symbol, das Menü und den Outlook-Abgleich.
+// Aufbau der Datei: Fenster · Uhr · Alarm · Liste · Menü · Tray · Outlook.
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Media;
@@ -14,27 +17,39 @@ namespace ClockNotes;
 /// <summary>Uhr mit Termin-Notizen; blinkt bei fälligen Terminen, bis sie quittiert werden.</summary>
 public partial class MainWindow : Window
 {
+    /// <summary>Höchstzahl der Termine, die gleichzeitig in der Liste stehen.</summary>
     private const int MaxVisible = 8;
+    /// <summary>Abstand zum Bildschirmrand bei der Standardposition (oben rechts).</summary>
     private const double Margin_ = 16;
 
+    // Einstellungen und Notizen werden einmal beim Start geladen und beim Beenden bzw. bei Änderungen gespeichert.
     private readonly Settings _settings = Storage.LoadSettings();
     private readonly List<Note> _notes = Storage.LoadNotes();
+    // _views ist die Liste, die die Oberfläche anzeigt; _viewById merkt sich die Anzeigezeile je Notiz,
+    // damit Alarmzustand und Blinken beim Neuaufbau der Liste erhalten bleiben.
     private readonly ObservableCollection<NoteView> _views = [];
     private readonly Dictionary<string, NoteView> _viewById = [];
+    // Zeitgeber: _tick aktualisiert Uhr und Alarme (alle 500 ms, damit das Blinken sichtbar ist);
+    // _syncTimer gleicht alle 5 Minuten mit Outlook ab.
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly DispatcherTimer _syncTimer = new() { Interval = TimeSpan.FromMinutes(5) };
 
+    // Bausteine der Uhr: Zeiger der Analoguhr, Datum, Ziffernfelder der Digitaluhr und der Wechsel für das Blinken.
     private Line? _hourHand, _minuteHand, _secondHand;
     private TextBlock? _dateLabel;
     private readonly TextBlock[] _digits = new TextBlock[6]; // HH MM SS, je zwei Ziffernfelder
     private readonly TextBlock[] _colons = new TextBlock[2];
     private bool _blink;
+    // Symbol im Infobereich der Taskleiste (Windows Forms, da WPF kein eigenes hat); null, wenn abgeschaltet.
     private System.Windows.Forms.NotifyIcon? _tray;
 
+    /// <summary>Bereitet das Fenster vor: lädt Daten, baut die Uhr und richtet die Zeitgeber ein (gestartet wird erst in Loaded).</summary>
     public MainWindow()
     {
         InitializeComponent();
+        // Aufräumen: Erledigte Termine, die länger als zwei Tage zurückliegen, werden endgültig gelöscht.
         _notes.RemoveAll(n => n.Done && n.Time < DateTime.Now.AddDays(-2));
+        // Registry-Eintrag mit der Einstellung abgleichen; so wird er auch nach dem Verschieben des Programms korrigiert.
         Autostart.Apply(_settings.Autostart);
         Storage.SaveSettings(_settings); // legt beim ersten Start die Voreinstellungen an
         NotesList.ItemsSource = _views;
@@ -47,8 +62,11 @@ public partial class MainWindow : Window
 
     // ---------- Fenster ----------
 
+    /// <summary>Fenster ist angezeigt: Position setzen, Tray einrichten, Zeitgeber starten.</summary>
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        // Gespeicherte Position nur verwenden, wenn sie noch auf einem vorhandenen Bildschirm liegt
+        // (z. B. nicht nach dem Abstecken eines zweiten Monitors).
         if (_settings.Left is { } left && _settings.Top is { } top && IsOnScreen(left, top))
         {
             Left = left;
@@ -73,6 +91,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Bleibt das Fenster in der Standardposition, hält es die rechte obere Ecke, wenn sich die Größe ändert.</summary>
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (_settings.Left is null)
@@ -81,6 +100,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Beim Schließen alles speichern und das Tray-Symbol entfernen.</summary>
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         Storage.SaveSettings(_settings);
@@ -88,11 +108,13 @@ public partial class MainWindow : Window
         _tray?.Dispose(); // sonst bleibt das Symbol bis zum nächsten Mausüberflug stehen
     }
 
+    /// <summary>Prüft, ob eine Fensterposition (mit 50 Punkten Toleranz) auf dem virtuellen Bildschirm (alle Monitore) liegt.</summary>
     private static bool IsOnScreen(double left, double top) =>
         left > SystemParameters.VirtualScreenLeft - 50 && top > SystemParameters.VirtualScreenTop - 50
         && left < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 50
         && top < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 50;
 
+    /// <summary>Setzt das Fenster in die rechte obere Ecke des Arbeitsbereichs (ohne Taskleiste).</summary>
     private void PlaceTopRight()
     {
         var area = SystemParameters.WorkArea;
@@ -100,12 +122,14 @@ public partial class MainWindow : Window
         Top = area.Top + Margin_;
     }
 
+    /// <summary>Fenster mit der Maus verschieben (es hat keinen Rahmen) und die neue Position merken.</summary>
     private void Root_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ButtonState != MouseButtonState.Pressed)
         {
             return;
         }
+        // DragMove kehrt erst zurück, wenn die Maustaste losgelassen wurde; danach steht die endgültige Position fest.
         DragMove();
         _settings.Left = Left;
         _settings.Top = Top;
@@ -115,17 +139,23 @@ public partial class MainWindow : Window
     // ---------- Uhr ----------
 
     // Stile: 0 Digital, 1 Digital groß, 2 Analog klassisch, 3 Analog schlicht, 4 Analog 3D, 5 Digital 3D
+    // Hilfseigenschaften: Welche Darstellungsart gilt gerade?
     private bool IsAnalog => _settings.ClockStyle is 2 or 3;
     private bool IsAnalog3D => _settings.ClockStyle == 4;
     private bool IsDigital3D => _settings.ClockStyle == 5;
 
+    // Elemente der 3D-Darstellungen (Stil 4 und 5) und ein Schlüssel, der anzeigt, welche Zeit zuletzt gerendert wurde.
     private Viewport3D? _view3D;
     private AnalogClock3D? _analog3D;
     private DigitalSlab3D? _slab;
     private string _slabKey = "";
 
+    /// <summary>
+    /// Baut die Uhr passend zum gewählten Stil neu auf (Digital, Analog, 3D). Wird beim Start und beim Stilwechsel aufgerufen.
+    /// </summary>
     private void BuildClock()
     {
+        // 1. Aufräumen: Alles entfernen, was ein vorheriger Stil hinterlassen hat.
         // Reste einer früheren 3D-Uhr entfernen, die Ziffernreihe wieder an ihren Platz setzen.
         _slab = null;
         _slabKey = "";
@@ -140,10 +170,12 @@ public partial class MainWindow : Window
             DigitalPanel.Children.Insert(0, TimeRow);
         }
 
+        // 2. Passende Bereiche ein- bzw. ausblenden.
         DigitalPanel.Visibility = IsAnalog || IsAnalog3D ? Visibility.Collapsed : Visibility.Visible;
         AnalogCanvas.Visibility = IsAnalog ? Visibility.Visible : Visibility.Collapsed;
         if (IsAnalog3D)
         {
+            // Stil 4: 3D-Analoguhr, Rest des Aufbaus entfällt.
             _analog3D = new AnalogClock3D(190);
             _view3D = _analog3D.View;
             ClockGrid.Children.Add(_view3D);
@@ -151,9 +183,11 @@ public partial class MainWindow : Window
         }
         if (!IsAnalog)
         {
+            // Stile 0, 1 und 5: Ziffernfelder bauen (Stil 1 größer, Stil 5 kleiner wegen der Platte).
             BuildDigits(_settings.ClockStyle == 1 ? 54 : IsDigital3D ? 36 : 40);
             if (IsDigital3D)
             {
+                // Stil 5: Die Ziffernreihe wird nicht direkt angezeigt, sondern als Bild auf die 3D-Platte gelegt.
                 TimeRow.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 var size = TimeRow.DesiredSize;
                 _slab = new DigitalSlab3D(size.Width, size.Height);
@@ -164,6 +198,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Stile 2 und 3: Analoguhr aus einfachen 2D-Formen auf einer Zeichenfläche (Mittelpunkt c, Radius r).
         AnalogCanvas.Children.Clear();
         const double c = 75, r = 72;
         var face = new Ellipse
@@ -176,6 +211,7 @@ public partial class MainWindow : Window
         Canvas.SetTop(face, c - r);
         AnalogCanvas.Children.Add(face);
 
+        // Klassisch (Stil 2): 60 Striche und Ziffern; schlicht (Stil 3): nur die vier Hauptstriche.
         var classic = _settings.ClockStyle == 2;
         for (var i = 0; i < 60; i++)
         {
@@ -221,6 +257,7 @@ public partial class MainWindow : Window
         Canvas.SetTop(dateBox, c + 26);
         AnalogCanvas.Children.Add(dateBox);
 
+        // Zeiger zuletzt zeichnen, damit sie über Zifferblatt und Datum liegen; Nabe in der Mitte.
         _hourHand = Hand(40, 4, Brushes.White);
         _minuteHand = Hand(58, 3, Brushes.White);
         _secondHand = Hand(64, 1.2, new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)));
@@ -236,6 +273,8 @@ public partial class MainWindow : Window
     /// </summary>
     private void BuildDigits(double fontSize)
     {
+        // Ziffernbreite bestimmen: die breiteste Ziffer 0–9 legt die Feldbreite fest. Dann hüpft die Anzeige nicht,
+        // wenn z. B. eine schmale „1“ gegen eine breite „0“ wechselt.
         var typeface = new Typeface(FontFamily, FontStyles.Normal, FontWeights.Light, FontStretches.Normal);
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         double Measure(string s) => new FormattedText(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
@@ -260,12 +299,14 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Erzeugt ein einzelnes Ziffernfeld mit fester Breite und zentrierter Ziffer.</summary>
     private static TextBlock Digit(string text, double width, double fontSize) => new()
     {
         Text = text, Width = width, FontSize = fontSize, FontWeight = FontWeights.Light,
         TextAlignment = TextAlignment.Center, Foreground = (Brush)Application.Current.Resources["Fg"],
     };
 
+    /// <summary>Setzt eine Ziffer, aber nur bei Änderung (spart Neuzeichnen).</summary>
     private static void SetDigit(TextBlock box, char c)
     {
         var s = c.ToString();
@@ -275,6 +316,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Erzeugt einen Zeiger der Analoguhr: eine Linie von der Mitte nach oben, die später gedreht wird.</summary>
     private Line Hand(double length, double thickness, Brush brush)
     {
         var line = new Line
@@ -287,6 +329,7 @@ public partial class MainWindow : Window
         return line;
     }
 
+    /// <summary>Zeigt die übergebene Zeit in der gewählten Darstellung an.</summary>
     private void UpdateClock(DateTime now)
     {
         var culture = CultureInfo.CurrentCulture;
@@ -297,6 +340,8 @@ public partial class MainWindow : Window
         }
         if (IsAnalog)
         {
+            // Zeigerwinkel in Grad (im Uhrzeigersinn, 0° = 12 Uhr): Stunde 30° je Stunde + 0,5° je Minute,
+            // Minute 6° je Minute + 0,1° je Sekunde, Sekunde 6° je Sekunde.
             Rotate(_hourHand, now.Hour % 12 * 30 + now.Minute * 0.5);
             Rotate(_minuteHand, now.Minute * 6 + now.Second * 0.1);
             Rotate(_secondHand, now.Second * 6);
@@ -310,15 +355,18 @@ public partial class MainWindow : Window
             }
             return;
         }
+        // Digitalanzeige: sechs Ziffern HHmmss auf die Felder verteilen.
         var hhmmss = now.ToString("HHmmss", CultureInfo.InvariantCulture);
         for (var i = 0; i < 6; i++)
         {
             SetDigit(_digits[i], hhmmss[i]);
         }
+        // Sekundenfelder samt zweitem Doppelpunkt ein- oder ausblenden.
         var seconds = _settings.ShowSeconds ? Visibility.Visible : Visibility.Collapsed;
         _digits[4].Visibility = _digits[5].Visibility = _colons[1].Visibility = seconds;
         if (_slab != null)
         {
+            // Die 3D-Platte wird nur neu gerendert, wenn sich die Anzeige wirklich geändert hat.
             var key = hhmmss + (_settings.ShowSeconds ? "s" : "");
             if (key != _slabKey)
             {
@@ -331,6 +379,7 @@ public partial class MainWindow : Window
             : now.ToString("ddd dd.MM.", culture);
     }
 
+    /// <summary>Dreht einen Zeiger auf den angegebenen Winkel.</summary>
     private static void Rotate(Line? hand, double angle)
     {
         if (hand?.RenderTransform is RotateTransform rt)
@@ -341,15 +390,20 @@ public partial class MainWindow : Window
 
     // ---------- Alarm ----------
 
+    /// <summary>
+    /// Takt alle 500 ms: Uhr aktualisieren, fällige Termine in den Alarm schalten, Blinken umschalten.
+    /// </summary>
     private void Tick()
     {
         var now = DateTime.Now;
         UpdateClock(now);
 
+        // anyAlarm: läuft irgendein Alarm? newAlarm: ist ein Alarm in diesem Takt neu dazugekommen?
         var anyAlarm = false;
         var newAlarm = false;
         foreach (var v in _views)
         {
+            // Termin wird fällig (Warnzeit beginnt): Alarmzustand setzen.
             if (!v.IsAlarm && v.Note.IsDue(now, _settings.AlarmLeadMinutes))
             {
                 v.IsAlarm = true;
@@ -361,8 +415,10 @@ public partial class MainWindow : Window
                 v.Blink = _blink;
             }
         }
+        // Blinkzustand für den nächsten Takt umdrehen.
         _blink = !_blink;
 
+        // Nur beim ersten Auftreten eines Alarms: Fenster zeigen, Hinweis im Tray, Ton.
         if (newAlarm)
         {
             if (!IsVisible)
@@ -380,6 +436,7 @@ public partial class MainWindow : Window
         Topmost = _settings.AlwaysOnTop || anyAlarm;
     }
 
+    /// <summary>Quittiert einen Termin: einmalige Termine gelten als erledigt, Serien rücken zum nächsten Termin vor.</summary>
     private void Acknowledge(NoteView view)
     {
         var note = view.Note;
@@ -397,6 +454,7 @@ public partial class MainWindow : Window
         Refresh();
     }
 
+    /// <summary>Mausklick auf eine Terminzeile: Doppelklick bearbeitet, Klick auf den Text quittiert einen laufenden Alarm.</summary>
     private void Note_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: NoteView { IsAlarm: false } editable })
@@ -414,9 +472,11 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Findet zum Menüeintrag im Kontextmenü die zugehörige Terminzeile (oder null).</summary>
     private static NoteView? NoteOf(object sender) =>
         sender is MenuItem { Parent: ContextMenu { PlacementTarget: FrameworkElement { DataContext: NoteView v } } } ? v : null;
 
+    /// <summary>Kontextmenü „Bearbeiten“.</summary>
     private void NoteEdit_Click(object sender, RoutedEventArgs e)
     {
         if (NoteOf(sender) is { } v)
@@ -425,6 +485,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Bearbeitet einen Termin über einen Dialog mit derselben Eingabeform wie beim Anlegen.</summary>
     private void EditNote(NoteView view)
     {
         var note = view.Note;
@@ -444,6 +505,7 @@ public partial class MainWindow : Window
             MessageBox.Show("Bitte „[Serie] [TT.MM.JJJJ] HH:mm Text“ eingeben.", "Termin bearbeiten");
             return;
         }
+        // Die geänderten Werte übernehmen; die Notiz zählt wieder als offen.
         note.Time = edited.Time;
         note.Text = edited.Text;
         note.Repeat = edited.Repeat;
@@ -454,6 +516,7 @@ public partial class MainWindow : Window
         Refresh();
     }
 
+    /// <summary>Kontextmenü „Quittieren“.</summary>
     private void NoteAck_Click(object sender, RoutedEventArgs e)
     {
         if (NoteOf(sender) is { } v)
@@ -462,6 +525,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Kontextmenü „Löschen“.</summary>
     private void NoteDelete_Click(object sender, RoutedEventArgs e)
     {
         if (NoteOf(sender) is not { } v)
@@ -483,8 +547,13 @@ public partial class MainWindow : Window
 
     // ---------- Liste ----------
 
+    /// <summary>Speichert die Notizen.</summary>
     private void Save() => Storage.SaveNotes(_notes);
 
+    /// <summary>
+    /// Baut die sichtbare Liste neu auf: die nächsten offenen Termine nach Zeit sortiert, höchstens <see cref="MaxVisible"/>.
+    /// Vorhandene Anzeigezeilen werden wiederverwendet, damit ein laufender Alarm nicht zurückgesetzt wird.
+    /// </summary>
     private void Refresh()
     {
         var wanted = _notes.Where(n => !n.Done).OrderBy(n => n.Time).Take(MaxVisible).ToList();
@@ -499,12 +568,14 @@ public partial class MainWindow : Window
             _views.Add(view);
         }
         UpdateTrayText();
+        // Anzeigezeilen von Notizen, die nicht mehr in der Liste stehen, vergessen.
         foreach (var stale in _viewById.Keys.Where(k => wanted.All(n => n.Id != k)).ToList())
         {
             _viewById.Remove(stale);
         }
     }
 
+    /// <summary>Menü „Termin hinzufügen“: Eingabe abfragen, in eine Notiz umwandeln und speichern.</summary>
     private void AddNote_Click(object sender, RoutedEventArgs e)
     {
         var input = InputDialog.Ask("Termin hinzufügen",
@@ -525,6 +596,7 @@ public partial class MainWindow : Window
 
     // ---------- Menü ----------
 
+    /// <summary>Beim Öffnen des Menüs Häkchen und Sichtbarkeit der Einträge an die Einstellungen anpassen.</summary>
     private void MainMenu_Opened(object sender, RoutedEventArgs e)
     {
         Style0.IsChecked = _settings.ClockStyle == 0;
@@ -538,6 +610,7 @@ public partial class MainWindow : Window
         SyncItem.Visibility = _settings.OutlookEnabled ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>Uhrstil wählen; der Stil steht als Zahl im Tag des Menüeintrags.</summary>
     private void Style_Click(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { Tag: string tag } && int.TryParse(tag, out var style))
@@ -549,6 +622,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>„Immer im Vordergrund“ umschalten.</summary>
     private void Topmost_Click(object sender, RoutedEventArgs e)
     {
         _settings.AlwaysOnTop = TopmostItem.IsChecked;
@@ -556,6 +630,7 @@ public partial class MainWindow : Window
         Topmost = _settings.AlwaysOnTop;
     }
 
+    /// <summary>Gespeicherte Position löschen und das Fenster wieder oben rechts platzieren.</summary>
     private void ResetPosition_Click(object sender, RoutedEventArgs e)
     {
         _settings.Left = null;
@@ -564,6 +639,7 @@ public partial class MainWindow : Window
         PlaceTopRight();
     }
 
+    /// <summary>Einstellungen öffnen und die Änderungen sofort wirksam machen (Autostart, Tray, Uhr, Outlook).</summary>
     private async void Options_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OptionsDialog(_settings);
@@ -586,14 +662,18 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Menü „Outlook jetzt abgleichen“ (manuell, darf das Anmeldefenster zeigen).</summary>
     private async void Sync_Click(object sender, RoutedEventArgs e) => await SyncOutlookAsync(manual: true);
 
+    /// <summary>Menü „Beenden“.</summary>
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
+    /// <summary>Menü „Ausblenden“ (nur mit Tray-Symbol möglich).</summary>
     private void Hide_Click(object sender, RoutedEventArgs e) => HideWindow();
 
     // ---------- Tray ----------
 
+    /// <summary>Erzeugt das Tray-Symbol samt Kontextmenü neu oder entfernt es, je nach Einstellung.</summary>
     private void ApplyTray()
     {
         _tray?.Dispose();
@@ -607,6 +687,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Kontextmenü des Tray-Symbols (rechte Maustaste).
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add("Anzeigen / Ausblenden", null, (_, _) => ToggleVisible());
         menu.Items.Add("Termin hinzufügen …", null, (_, _) => { ShowWindow(); AddNote_Click(this, new RoutedEventArgs()); });
@@ -614,6 +695,7 @@ public partial class MainWindow : Window
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add("Beenden", null, (_, _) => Close());
 
+        // Das Symbol der Programmdatei verwenden; scheitert das, das Standardsymbol.
         System.Drawing.Icon icon;
         try
         {
@@ -624,6 +706,7 @@ public partial class MainWindow : Window
             icon = System.Drawing.SystemIcons.Application;
         }
         _tray = new System.Windows.Forms.NotifyIcon { Icon = icon, Text = "ClockNotes", ContextMenuStrip = menu, Visible = true };
+        // Linksklick auf das Tray-Symbol blendet das Fenster ein oder aus.
         _tray.MouseClick += (_, e) =>
         {
             if (e.Button == System.Windows.Forms.MouseButtons.Left)
@@ -634,6 +717,7 @@ public partial class MainWindow : Window
         UpdateTrayText();
     }
 
+    /// <summary>Zeigt den nächsten Termin im Tooltip des Tray-Symbols.</summary>
     private void UpdateTrayText()
     {
         if (_tray is null)
@@ -645,6 +729,21 @@ public partial class MainWindow : Window
         _tray.Text = text.Length > 63 ? text[..62] + "…" : text; // NotifyIcon erlaubt höchstens 63 Zeichen
     }
 
+    /// <summary>
+    /// Holt das Fenster nach vorn, auch wenn es im Tray ausgeblendet oder minimiert ist. Wird aufgerufen, wenn ein zweiter
+    /// Programmstart darum bittet (das Programm läuft nur einmal).
+    /// </summary>
+    public void BringToFront()
+    {
+        ShowWindow();
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+        Activate();
+    }
+
+    /// <summary>Fenster ein- oder ausblenden.</summary>
     private void ToggleVisible()
     {
         if (IsVisible)
@@ -657,6 +756,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Blendet das Fenster aus und merkt sich das (nur möglich, wenn ein Tray-Symbol den Rückweg bietet).</summary>
     private void HideWindow()
     {
         if (_tray is null)
@@ -668,6 +768,7 @@ public partial class MainWindow : Window
         Storage.SaveSettings(_settings);
     }
 
+    /// <summary>Blendet das Fenster ein und merkt sich das.</summary>
     private void ShowWindow()
     {
         Show();
@@ -677,6 +778,11 @@ public partial class MainWindow : Window
 
     // ---------- Outlook (wahlweise) ----------
 
+    /// <summary>
+    /// Gleicht die Notizen mit dem Outlook-Kalender ab: neue Termine anlegen, bekannte aktualisieren,
+    /// in Outlook gelöschte entfernen.
+    /// </summary>
+    /// <param name="manual">Wahr: Der Benutzer hat es ausgelöst; Fehler werden gemeldet und die Anmeldung darf erscheinen.</param>
     private async Task SyncOutlookAsync(bool manual)
     {
         if (!_settings.OutlookEnabled)
@@ -694,6 +800,7 @@ public partial class MainWindow : Window
         }
 
         var now = DateTime.Now;
+        // Ids aller aktuell in Outlook vorhandenen Termine, um gelöschte zu erkennen.
         var fetched = items.Select(i => i.Id).ToHashSet();
         foreach (var item in items)
         {

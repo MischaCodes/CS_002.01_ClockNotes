@@ -36,6 +36,12 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
 - **Ausblenden (Tray)**: blendet das Fenster aus. Das Programm läuft weiter, Alarme kommen trotzdem.
 - **Beenden** schließt das Programm.
 
+## Einzelinstanz (Singleton)
+
+Das Programm läuft nur einmal. Ein zweiter Start (Startmenü, Autostart, Doppelklick) blendet das Fenster der laufenden
+Instanz ein – auch wenn es im Tray versteckt ist – und beendet sich sofort. Umgesetzt in `SingleInstance.cs`
+(benannter Mutex pro Windows-Anmeldung plus Signal-Ereignis).
+
 ## Tray-Symbol
 
 Ein Symbol im Infobereich der Taskleiste (unten rechts, evtl. hinter dem Pfeil „Ausgeblendete Symbole“).

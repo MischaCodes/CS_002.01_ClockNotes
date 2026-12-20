@@ -1,13 +1,16 @@
 <Application x:Class="ClockNotes.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             StartupUri="MainWindow.xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Gemeinsame Farben, Schatten und der Knopfstil für alle Fenster. Das Hauptfenster öffnet App.xaml.cs (OnStartup), nachdem die Einzelinstanz-Prüfung bestanden ist. -->
     <Application.Resources>
+        <!-- Farben: Hintergrund (Bg), Textfarbe (Fg) und gedämpfte Textfarbe (Muted). -->
         <SolidColorBrush x:Key="Bg" Color="#FF1B222C"/>
         <SolidColorBrush x:Key="Fg" Color="#FFF2F5F9"/>
         <SolidColorBrush x:Key="Muted" Color="#FFA6B0BF"/>
+        <!-- Schlagschatten für Text, damit er auch auf hellem, durchscheinendem Hintergrund lesbar bleibt. -->
         <DropShadowEffect x:Key="TextShadow" ShadowDepth="1" BlurRadius="4" Opacity="0.9" Color="Black"/>
 
+        <!-- Flacher, abgerundeter Knopf; beim Überfahren mit der Maus heller. Das eigene Template ersetzt den Standard-Windows-Knopf. -->
         <Style x:Key="FlatButton" TargetType="Button">
             <Setter Property="Margin" Value="4,0,0,0"/>
             <Setter Property="Padding" Value="10,5"/>
