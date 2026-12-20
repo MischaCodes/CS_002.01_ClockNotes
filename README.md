@@ -204,7 +204,20 @@ publish\ClockNotes.exe
 dotnet test tests/ClockNotes.Tests
 ```
 
-Geprüft werden das Einlesen der Eingabe, die Serienberechnung und das Zurückformatieren beim Bearbeiten.
+Geprüft werden das Einlesen der Eingabe, die Serienberechnung und das Zurückformatieren beim Bearbeiten sowie, dass sich
+die Dialoge öffnen lassen (23 Tests).
+
+## Symbol und Taskleiste
+
+Das Programmsymbol (Uhr mit Notizzettel) steckt in `src/ClockNotes/app.ico` mit den Größen 16 bis 256 Pixel. Es ist dreifach eingebunden:
+als Symbol der EXE-Datei (`ApplicationIcon`), als eingebettete Ressource, die jedes Fenster als Fenster- und Taskleistensymbol setzt
+(`Icon="/ClockNotes;component/app.ico"`), und als Tray-Symbol. Das Hauptfenster erscheint mit diesem Symbol als **Schaltfläche in der
+Taskleiste**, solange es sichtbar ist; ausgeblendet bleibt nur das Tray-Symbol. Die von `install.ps1` angelegten Verknüpfungen tragen
+das Symbol ausdrücklich ein, damit Windows nicht ein altes aus seinem Symbolcache zeigt.
+
+## Quelltext
+
+GitHub: `MischaCodes/CS_002.02_ClockNotes` (Zweig `main`).
 
 ## Offen
 
