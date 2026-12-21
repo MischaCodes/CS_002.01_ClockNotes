@@ -173,16 +173,20 @@ public sealed class NoteView : INotifyPropertyChanged
     /// <summary>Die zugrunde liegende Notiz.</summary>
     public Note Note { get; }
 
-    /// <summary>Uhrzeit für die Liste; heutige Termine ohne Datum, morgige mit „morgen“, sonst mit Datum.</summary>
+    /// <summary>Uhrzeit für die Liste; heutige Termine ohne Datum, morgige mit „morgen“, sonst mit Datum (ferne aus anderen Jahren mit Jahr).</summary>
     public string TimeText => FormatTime(Note.Time, DateTime.Today);
 
     /// <summary>Formatiert die Terminzeit bezogen auf den Tag <paramref name="today"/> (übergeben, damit testbar).</summary>
     public static string FormatTime(DateTime time, DateTime today)
     {
         var day = time.Date;
-        // Datumsvorsatz: heute = nichts, morgen = „morgen “, sonst „TT.MM. “.
+        // Das Jahr nur zeigen, wenn es ein anderes ist und der Tag mehr als 30 Tage entfernt liegt:
+        // So bleibt Anfang Januar kurz, ein jährlicher Termin in zwölf Monaten sieht aber nicht wie heute aus.
+        var showYear = day.Year != today.Year && Math.Abs((day - today.Date).Days) > 30;
+        // Datumsvorsatz: heute = nichts, morgen = „morgen “, sonst „TT.MM. “ bzw. „TT.MM.JJ “.
         var prefix = day == today.Date ? "" :
-            day == today.Date.AddDays(1) ? "morgen " : $"{time:dd.MM.} ";
+            day == today.Date.AddDays(1) ? "morgen " :
+            showYear ? $"{time:dd.MM.yy} " : $"{time:dd.MM.} ";
         return prefix + time.ToString("HH:mm");
     }
 

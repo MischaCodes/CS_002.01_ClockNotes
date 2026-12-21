@@ -167,4 +167,19 @@ public class TimeTextTests
     {
         Assert.Equal(erwartet, NoteView.FormatTime(new DateTime(2026, 12, 17, 9, 0, 0), new DateTime(2026, 12, heute)));
     }
+
+    [Theory]
+    // Jahreswechsel: Termin am Tag (Jahr, Monat, Tag), betrachtet am Tag „heute“, jeweils 09:00.
+    [InlineData("2027-01-01", "2026-12-31", "morgen 09:00")]
+    [InlineData("2027-01-01", "2027-01-01", "09:00")]
+    [InlineData("2027-01-05", "2026-12-21", "05.01. 09:00")]
+    [InlineData("2026-12-28", "2027-01-02", "28.12. 09:00")]
+    [InlineData("2027-12-21", "2026-12-21", "21.12.27 09:00")]
+    [InlineData("2026-03-01", "2027-01-02", "01.03.26 09:00")]
+    public void Jahreswechsel(string termin, string heute, string erwartet)
+    {
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        var time = DateTime.Parse(termin, invariant).AddHours(9);
+        Assert.Equal(erwartet, NoteView.FormatTime(time, DateTime.Parse(heute, invariant)));
+    }
 }
