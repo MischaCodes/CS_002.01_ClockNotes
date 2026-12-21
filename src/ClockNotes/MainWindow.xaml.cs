@@ -29,6 +29,8 @@ public partial class MainWindow : Window
     // damit Alarmzustand und Blinken beim Neuaufbau der Liste erhalten bleiben.
     private readonly ObservableCollection<NoteView> _views = [];
     private readonly Dictionary<string, NoteView> _viewById = [];
+    // Tag, für den die Zeitangaben der Liste gelten („morgen“ wird um Mitternacht zu „heute“).
+    private DateTime _listDay = DateTime.Today;
     // Zeitgeber: _tick aktualisiert Uhr und Alarme (alle 500 ms, damit das Blinken sichtbar ist);
     // _syncTimer gleicht alle 5 Minuten mit Outlook ab.
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(500) };
@@ -397,6 +399,17 @@ public partial class MainWindow : Window
     {
         var now = DateTime.Now;
         UpdateClock(now);
+
+        // Tageswechsel (auch nach Ruhezustand): Datumsvorsätze in Liste und Tray-Text neu bilden.
+        if (now.Date != _listDay)
+        {
+            _listDay = now.Date;
+            foreach (var v in _views)
+            {
+                v.RefreshTimeText();
+            }
+            UpdateTrayText();
+        }
 
         // anyAlarm: läuft irgendein Alarm? newAlarm: ist ein Alarm in diesem Takt neu dazugekommen?
         var anyAlarm = false;

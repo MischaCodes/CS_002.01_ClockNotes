@@ -17,7 +17,8 @@ Rechts oben, rahmenlos und halbdurchsichtig. Fällige Termine blinken, bis sie q
 - **Bearbeiten**: Doppelklick auf eine Zeile oder Rechtsklick › Bearbeiten …. Der Dialog zeigt den Termin in der
   Eingabeform (mit Datum und Serie) und nimmt dieselbe Form an. Outlook-Termine werden in Outlook geändert.
 - Rechtsklick auf eine Zeile: Bearbeiten, Quittieren oder Löschen.
-- Angezeigt werden die nächsten 8 offenen Termine.
+- Angezeigt werden die nächsten 8 offenen Termine. Vor der Uhrzeit steht nichts (heute), „morgen“ oder das Datum;
+  die Angabe wird beim Tageswechsel aktualisiert.
 - **Uhr**: Digital, Digital groß mit Datum, Analog klassisch, Analog schlicht, Analog 3D, Digital 3D.
   Bei der Digitaluhr haben Stunden, Minuten und Sekunden feste Felder, die Anzeige springt nicht.
   Alle Analoguhren (auch Analog 3D) zeigen das Datum in einem Fenster unterhalb der Mitte, z. B. „Sa 19.12.“.

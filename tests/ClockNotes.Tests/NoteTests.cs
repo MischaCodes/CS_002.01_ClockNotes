@@ -153,3 +153,18 @@ public class AlarmTests
         Assert.Equal(expected, note.IsDue(new DateTime(2026, 12, 16, hour, minute, 0), lead));
     }
 }
+
+/// <summary>Tests für die Zeitangabe in der Terminliste.</summary>
+public class TimeTextTests
+{
+    [Theory]
+    // Derselbe Termin (17.12. 09:00), an verschiedenen Tagen betrachtet.
+    [InlineData(15, "17.12. 09:00")]
+    [InlineData(16, "morgen 09:00")]
+    [InlineData(17, "09:00")]
+    [InlineData(18, "17.12. 09:00")]
+    public void Vorsatz_HaengtVomHeutigenTagAb(int heute, string erwartet)
+    {
+        Assert.Equal(erwartet, NoteView.FormatTime(new DateTime(2026, 12, 17, 9, 0, 0), new DateTime(2026, 12, heute)));
+    }
+}

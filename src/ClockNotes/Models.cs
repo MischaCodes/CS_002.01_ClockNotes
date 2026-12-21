@@ -174,17 +174,23 @@ public sealed class NoteView : INotifyPropertyChanged
     public Note Note { get; }
 
     /// <summary>Uhrzeit für die Liste; heutige Termine ohne Datum, morgige mit „morgen“, sonst mit Datum.</summary>
-    public string TimeText
+    public string TimeText => FormatTime(Note.Time, DateTime.Today);
+
+    /// <summary>Formatiert die Terminzeit bezogen auf den Tag <paramref name="today"/> (übergeben, damit testbar).</summary>
+    public static string FormatTime(DateTime time, DateTime today)
     {
-        get
-        {
-            var day = Note.Time.Date;
-            // Datumsvorsatz: heute = nichts, morgen = „morgen “, sonst „TT.MM. “.
-            var prefix = day == DateTime.Today ? "" :
-                day == DateTime.Today.AddDays(1) ? "morgen " : $"{Note.Time:dd.MM.} ";
-            return prefix + Note.Time.ToString("HH:mm");
-        }
+        var day = time.Date;
+        // Datumsvorsatz: heute = nichts, morgen = „morgen “, sonst „TT.MM. “.
+        var prefix = day == today.Date ? "" :
+            day == today.Date.AddDays(1) ? "morgen " : $"{time:dd.MM.} ";
+        return prefix + time.ToString("HH:mm");
     }
+
+    /// <summary>
+    /// Nach einem Tageswechsel aufrufen: <see cref="TimeText"/> hängt vom heutigen Datum ab,
+    /// die Oberfläche liest ihn aber nur auf Meldung neu.
+    /// </summary>
+    public void RefreshTimeText() => Raise(nameof(TimeText));
 
     /// <summary>Text für die Liste; Serientermine erhalten das Symbol ↻.</summary>
     public string Text => Note.Repeat == Recurrence.None ? Note.Text : "↻ " + Note.Text;
