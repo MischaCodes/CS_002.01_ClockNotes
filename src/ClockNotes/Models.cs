@@ -268,6 +268,27 @@ public static partial class NoteParser
         ["samstags"] = DayOfWeek.Saturday, ["sonntags"] = DayOfWeek.Sunday,
     };
 
+    // Serienwort und Datum am Zeilenanfang (Gruppe 1 = Serienwort samt Leerraum, Gruppe 2 = Datum, Gruppe 3 = Rest).
+    [GeneratedRegex(@"^(\s*(?:(?:täglich|werktags|wöchentlich|monatlich|jährlich|montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonntags)\s+)?)(\d{1,2}\.\d{1,2}\.(?:\d{2,4})?\s+)?(.*)$",
+        RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex DatePrefix();
+
+    /// <summary>Setzt oder ersetzt das Datum in einer Eingabezeile (für die Kalenderauswahl); Serienwort, Uhrzeit und Text bleiben.</summary>
+    public static string WithDate(string input, DateTime date)
+    {
+        var m = DatePrefix().Match(input);
+        return $"{m.Groups[1].Value}{date:dd.MM.yyyy} {m.Groups[3].Value}";
+    }
+
+    /// <summary>Liest das Datum aus einer Eingabezeile, falls dort ein volles Datum „TT.MM.JJJJ“ steht.</summary>
+    public static DateTime? DateOf(string input)
+    {
+        var m = DatePrefix().Match(input);
+        return m.Groups[2].Success
+            && DateTime.TryParseExact(m.Groups[2].Value.Trim(), "d.M.yyyy", null, System.Globalization.DateTimeStyles.None, out var d)
+            ? d : null;
+    }
+
     /// <summary>Formatiert eine Notiz in der Eingabeform, damit sie sich unverändert bearbeiten lässt.</summary>
     public static string Format(Note note)
     {

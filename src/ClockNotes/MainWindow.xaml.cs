@@ -508,7 +508,7 @@ public partial class MainWindow : Window
             return;
         }
         var input = InputDialog.Ask("Termin bearbeiten",
-            "Eingabe wie beim Anlegen: „[Serie] [TT.MM.JJJJ] HH:mm Text“.", NoteParser.Format(note));
+            "Eingabe wie beim Anlegen: „[Serie] [TT.MM.JJJJ] HH:mm Text“.\nDas Datum lässt sich auch im Kalender wählen.", NoteParser.Format(note), withCalendar: true);
         if (input is null)
         {
             return;
@@ -592,7 +592,7 @@ public partial class MainWindow : Window
     private void AddNote_Click(object sender, RoutedEventArgs e)
     {
         var input = InputDialog.Ask("Termin hinzufügen",
-            "Eingabe: „HH:mm Text“, für ein anderes Datum „TT.MM. HH:mm Text“.\nSerien: täglich, werktags, wöchentlich, monatlich, jährlich\noder montags … sonntags davor, z. B. „werktags 08:30 Standup“.");
+            "Eingabe: „HH:mm Text“, für ein anderes Datum „TT.MM. HH:mm Text“.\nSerien: täglich, werktags, wöchentlich, monatlich, jährlich\noder montags … sonntags davor, z. B. „werktags 08:30 Standup“.\nDas Datum lässt sich auch im Kalender wählen.", withCalendar: true);
         if (input is null)
         {
             return;

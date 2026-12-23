@@ -28,6 +28,34 @@ public class DialogTests
         }
     }
 
+    /// <summary>Legt die App (Stile, Farben) einmalig an; pro Prozess ist nur eine Application erlaubt.</summary>
+    private static void EnsureApp()
+    {
+        if (Application.Current is null)
+        {
+            new App().InitializeComponent();
+        }
+    }
+
+    [Fact]
+    // Ein Klick im Kalender setzt das Datum in die Eingabezeile; ohne Kalender bleibt er verborgen.
+    public void Eingabedialog_Kalender_setzt_das_Datum()
+    {
+        OnSta(() =>
+        {
+            EnsureApp();
+            var dialog = new InputDialog("Termin", "Text", "14:30 Zahnarzt", withCalendar: true);
+            var cal = (System.Windows.Controls.Calendar)dialog.FindName("Cal");
+            var input = (System.Windows.Controls.TextBox)dialog.FindName("Input");
+            Assert.Equal(Visibility.Visible, cal.Visibility);
+            cal.SelectedDate = new DateTime(2026, 12, 24);
+            Assert.Equal("24.12.2026 14:30 Zahnarzt", input.Text);
+
+            var plain = new InputDialog("Frage", "Text");
+            Assert.Equal(Visibility.Collapsed, ((System.Windows.Controls.Calendar)plain.FindName("Cal")).Visibility);
+        });
+    }
+
     [Fact]
     // Zwei Werte der Einstellungen müssen sich in den Eingabefeldern wiederfinden.
     public void Einstellungsdialog_laesst_sich_oeffnen_und_zeigt_die_Werte()
@@ -35,8 +63,7 @@ public class DialogTests
         OnSta(() =>
         {
             // App.xaml laden, damit Stile wie „FlatButton“ und Farben („Bg“, „Fg“) vorhanden sind.
-            var app = new App();
-            app.InitializeComponent();
+            EnsureApp();
             var settings = new Settings { AlarmLeadMinutes = 7, OutlookDays = 3 };
             var dialog = new OptionsDialog(settings);
             var lead = (System.Windows.Controls.TextBox)dialog.FindName("LeadBox");

@@ -83,6 +83,28 @@ public class NoteParserTests
         Assert.Null(NoteParser.Parse("kein Termin", Now));
         Assert.Null(NoteParser.Parse("25:99 Unsinn", Now));
     }
+
+    [Theory]
+    // Kalenderauswahl: Datum wird eingefügt oder ersetzt, Serienwort/Uhrzeit/Text bleiben.
+    [InlineData("14:30 Zahnarzt", "24.12.2026 14:30 Zahnarzt")]
+    [InlineData("01.03. 08:00 Frühling", "24.12.2026 08:00 Frühling")]
+    [InlineData("werktags 08:30 Standup", "werktags 24.12.2026 08:30 Standup")]
+    [InlineData("", "24.12.2026 ")]
+    public void WithDate_setzt_das_Datum(string input, string expected)
+    {
+        var result = NoteParser.WithDate(input, new DateTime(2026, 12, 24));
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    // Eingabe mit gesetztem Datum muss sich wieder als Termin lesen lassen.
+    public void WithDate_Ergebnis_ist_parsbar()
+    {
+        var n = NoteParser.Parse(NoteParser.WithDate("14:30 Zahnarzt", new DateTime(2027, 2, 3)), Now)!;
+        Assert.Equal(new DateTime(2027, 2, 3, 14, 30, 0), n.Time);
+        Assert.Equal(new DateTime(2027, 2, 3), NoteParser.DateOf("03.02.2027 14:30 x"));
+        Assert.Null(NoteParser.DateOf("14:30 x"));
+    }
 }
 
 /// <summary>Tests für die Berechnung des nächsten Termins einer Serie.</summary>
