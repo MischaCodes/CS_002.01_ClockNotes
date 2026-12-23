@@ -46,13 +46,14 @@ public class DialogTests
             EnsureApp();
             var dialog = new InputDialog("Termin", "Text", "14:30 Zahnarzt", withCalendar: true);
             var cal = (System.Windows.Controls.Calendar)dialog.FindName("Cal");
+            var button = (System.Windows.Controls.Primitives.ToggleButton)dialog.FindName("CalButton");
             var input = (System.Windows.Controls.TextBox)dialog.FindName("Input");
-            Assert.Equal(Visibility.Visible, cal.Visibility);
+            Assert.Equal(Visibility.Visible, button.Visibility);
             cal.SelectedDate = new DateTime(2026, 12, 24);
             Assert.Equal("24.12.2026 14:30 Zahnarzt", input.Text);
 
             var plain = new InputDialog("Frage", "Text");
-            Assert.Equal(Visibility.Collapsed, ((System.Windows.Controls.Calendar)plain.FindName("Cal")).Visibility);
+            Assert.Equal(Visibility.Collapsed, ((System.Windows.Controls.Primitives.ToggleButton)plain.FindName("CalButton")).Visibility);
         });
     }
 

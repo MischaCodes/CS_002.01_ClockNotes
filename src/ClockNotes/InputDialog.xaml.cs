@@ -21,7 +21,7 @@ public partial class InputDialog : Window
         Input.Text = initial;
         if (withCalendar)
         {
-            Cal.Visibility = Visibility.Visible;
+            CalButton.Visibility = Visibility.Visible;
             // Steht schon ein Datum in der Eingabe (Bearbeiten), im Kalender anzeigen; sonst heute.
             var date = NoteParser.DateOf(initial) ?? DateTime.Today;
             Cal.DisplayDate = date;
@@ -51,17 +51,9 @@ public partial class InputDialog : Window
         {
             Input.Text = text;
         }
+        CalPopup.IsOpen = false;
         Input.Focus();
         Input.CaretIndex = Input.Text.Length;
-    }
-
-    /// <summary>Gibt die Maus nach einem Klick im Kalender frei, sonst reagiert der nächste Klick auf OK nicht.</summary>
-    private void Cal_PreviewMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
-    {
-        if (System.Windows.Input.Mouse.Captured is System.Windows.Controls.Primitives.CalendarItem or System.Windows.Controls.Primitives.CalendarButton or System.Windows.Controls.Primitives.CalendarDayButton)
-        {
-            System.Windows.Input.Mouse.Capture(null);
-        }
     }
 
     /// <summary>OK: Leere Eingaben werden ignoriert, sonst wird der Dialog mit „Ja“ geschlossen.</summary>

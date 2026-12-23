@@ -7,10 +7,23 @@
     <!-- Kleiner Dialog: Fragetext, ein Eingabefeld, OK und Abbrechen. Titel und Text setzt der Code. -->
     <StackPanel Margin="16">
         <TextBlock x:Name="Prompt" Foreground="{StaticResource Fg}" Margin="0,0,0,8" TextWrapping="Wrap"/>
-        <TextBox x:Name="Input" Padding="6" FontSize="14"/>
-        <!-- Kleiner Kalender: Ein Klick auf einen Tag setzt das Datum in die Eingabezeile. Nur bei Terminen sichtbar. -->
-        <Calendar x:Name="Cal" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,10,0,0"
-                  SelectedDatesChanged="Cal_SelectedDatesChanged" PreviewMouseUp="Cal_PreviewMouseUp"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="Input" Padding="6" FontSize="14"/>
+            <!-- Kleines Kalender-Symbol: öffnet den Kalender zur Datumsauswahl. Nur bei Terminen sichtbar. -->
+            <ToggleButton x:Name="CalButton" Grid.Column="1" Visibility="Collapsed" Margin="6,0,0,0" Width="32"
+                          Content="&#xE787;" FontFamily="Segoe MDL2 Assets" FontSize="16" ToolTip="Datum im Kalender wählen"
+                          Focusable="False" IsChecked="{Binding IsOpen, ElementName=CalPopup, Mode=TwoWay}"/>
+            <Popup x:Name="CalPopup" PlacementTarget="{Binding ElementName=CalButton}" Placement="Bottom"
+                   StaysOpen="False" AllowsTransparency="False">
+                <Border BorderBrush="{StaticResource Fg}" BorderThickness="1" Background="White">
+                    <Calendar x:Name="Cal" SelectedDatesChanged="Cal_SelectedDatesChanged"/>
+                </Border>
+            </Popup>
+        </Grid>
         <!-- IsDefault: Eingabetaste = OK; IsCancel: Esc = Abbrechen. -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button Content="OK" IsDefault="True" Style="{StaticResource FlatButton}" Width="80" Click="Ok_Click"/>
