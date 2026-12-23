@@ -30,6 +30,7 @@
                 <Separator/>
                 <MenuItem Header="Einstellungen …" Click="Options_Click"/>
                 <MenuItem x:Name="SyncItem" Header="Outlook jetzt abgleichen" Click="Sync_Click"/>
+                <MenuItem Header="Info …" Click="Info_Click"/>
                 <Separator/>
                 <MenuItem Header="Beenden" Click="Exit_Click"/>
             </ContextMenu>
